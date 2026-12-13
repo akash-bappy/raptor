@@ -6,7 +6,7 @@
   </aside>
   <div class="mv-stage" id="mv-stage">
     <!-- Shown while the model loads, and instead of it without WebGL or JavaScript. -->
-    <img class="mv-poster" src="media/raptor.webp" width="1100" height="832" alt="Render of the airframe from its CAD">
+    <img class="mv-poster" src="media/raptor.webp" width="1100" height="832" loading="lazy" alt="Render of the airframe from its CAD">
     <p class="mv-status" id="mv-status" role="status">Loading the 3D model…</p>
     <noscript><p class="mv-status">The interactive model needs JavaScript.</p></noscript>
     <div class="mv-labels" id="mv-labels" aria-hidden="true"></div>
@@ -33,7 +33,14 @@
 (function () {
   var s = document.getElementById('mv-stage');
   if (!s) return;
-  function go() { var m = document.createElement('script'); m.type = 'module'; m.src = 'viewer.js'; document.body.appendChild(m); }
+  var started = false;
+  function load() { if (started) return; started = true; var m = document.createElement('script'); m.type = 'module'; m.src = 'viewer.js'; document.body.appendChild(m); }
+  // On the home page the hero intro runs first (html.intro): loading the model at the same time would stall it.
+  function go() {
+    if (!document.documentElement.classList.contains('intro')) return load();
+    document.addEventListener('intro-done', load, { once: true });
+    setTimeout(load, 6000);
+  }
   if (!('IntersectionObserver' in window)) return go();
   new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); go(); } }, { rootMargin: '400px' }).observe(s);
 })();

@@ -1,7 +1,15 @@
-<section class="hx" aria-label="Introduction">
+<!-- The hero is also the 3D tour. promo.js adds .tour-on (not for reduced motion): the track grows tall and the
+     viewer stays pinned beside the title while the page scrolls. On wide screens the text above scrolls away and the
+     step panel takes its place; on phones the viewer and panel pin under the text. Each step names a group id from
+     viewer.js (data-part) or how far apart the model is (data-explode: 0, in, 1 or out). Without .tour-on the
+     viewer is ordinary, with its controls, and the steps are a list under it. -->
+<section class="hx" aria-label="Introduction" data-tour>
+  <!-- Fetch the viewer's two big files from the start, so the model shows as soon as the intro hands over. -->
+  <link rel="preload" href="model/raptor.glb" as="fetch" crossorigin>
+  <link rel="preload" href="vendor/three.module.min.js" as="script" crossorigin>
   <!-- Decoration only: a moving grid floor and a glow. -->
   <div class="hx-fx" aria-hidden="true"><div class="hx-grid"></div><div class="hx-glow"></div></div>
-  <div class="wrap hx-in">
+  <div class="wrap hx-stage">
     <div class="hx-copy">
       <!-- The intro (promo.js): the words of the full form appear, then a copy of each first letter rises into the title.
            This line marks the page before the hero paints so the title starts hidden; the finished state is the
@@ -14,33 +22,30 @@
       </div>
       <p class="hx-claim hx-rise">Autonomy with or without GPS.</p>
       <p class="lede hx-rise">It explores, detects what matters and responds, with all perception on board. GNSS helps when it is there and is not needed when it is not: stereo vision, a rangefinder and optical flow keep it on track. The current build is a 5-inch cinewhoop with an Isaac Sim twin that runs the same code.</p>
-      <div class="actions hx-rise">
-        <a class="btn primary" href="#take-apart">See it in 3D</a>
-        <a class="btn" href="#flight">Watch it fly</a>
-        <a class="btn" href="https://github.com/akash-bappy/raptor">Hardware repo</a>
+    </div>
+    <div class="tour-track">
+      <span class="tour-anchor" id="take-apart"></span>
+      <div class="tour-sticky">
+          <div class="tour-panel">
+            <p class="tour-count" aria-hidden="true"><b>01</b> / <span>09</span></p>
+            <div class="tour-rail" aria-hidden="true"><i></i></div>
+            <ol class="tour-steps">
+              <li data-explode="0"><em>The airframe</em><h3>One frame carries it all</h3><p>A 5-inch ducted cinewhoop: a bottom plate with four duct rings, hex-lattice side walls and a carbon top plate. Everything else hangs from it or sits on it.</p></li>
+              <li data-explode="in"><em>Exploded view</em><h3>Every component, off the frame</h3><p>Each part moves out along the way it comes off. The frame stays put.</p></li>
+              <li data-part="zed" data-explode="1"><em>Stereo camera</em><h3>ZED Mini</h3><p>On the front, 125 mm wide with a 63 mm baseline. Visual-inertial odometry and depth over USB 3, so it can fly without GPS.</p></li>
+              <li data-part="down" data-explode="1"><em>Rangefinder and optical flow</em><h3>LW20/C and PMW3901</h3><p>Looking down at the rear. The LW20/C gives height above the floor, 5 cm to 100 m; the PMW3901 gives horizontal velocity over a textured floor.</p></li>
+              <li data-part="fc" data-explode="1"><em>Flight controller</em><h3>Pixracer Pro</h3><p>Runs PX4 between the plates. Its own IMU, barometer and magnetometer feed EKF2 alongside the ZED Mini, the rangefinder and the flow sensor.</p></li>
+              <li data-part="compute" data-explode="1"><em>Companion computer</em><h3>Jetson Orin NX</h3><p>Hangs under the frame. Runs the ZED stack, MAVROS and the mission code, so perception stays on board.</p></li>
+              <li data-part="herelink" data-explode="1"><em>Radio link</em><h3>Herelink air unit</h3><p>Control, telemetry and video, in front of the flight controller between the plates.</p></li>
+              <li data-part="siyi" data-explode="1"><em>Gimbal camera</em><h3>SIYI A8 Mini</h3><p>On a damped mount under the front, behind the ZED Mini. The twin leaves it out.</p></li>
+              <li data-explode="out"><em>Back together</em><h3>Ready for the bench</h3><p>Motors, propellers, battery and wiring are not modelled yet. <a href="airframe.html">Specs, and where this model comes from</a>.</p></li>
+            </ol>
+          </div>
+        <div class="tour-view">
+{{viewer}}
+        </div>
       </div>
     </div>
-    <!-- Rendered from the 3D model by tools/render_images.py -->
-    <figure class="hx-drone">
-      <svg class="hx-ring" viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="r1" cx="100" cy="100" r="97"/>
-        <circle class="r2" cx="100" cy="100" r="88"/>
-        <circle class="r3" cx="100" cy="100" r="72"/>
-      </svg>
-      <div class="hx-img">
-        <img src="media/raptor.webp" width="1100" height="832" fetchpriority="high" alt="Render of {{name}} from its CAD: four ducts under a carbon top plate, on tall legs, with the ZED Mini camera at the front.">
-      </div>
-      <span class="hx-box" aria-hidden="true"><em>raptor</em></span>
-      <span class="hx-scan" aria-hidden="true"></span>
-    </figure>
-  </div>
-  <div class="wrap">
-    <dl class="hx-readout">
-      <div><dt>Flight controller</dt><dd>Pixracer, PX4 v1.17.0</dd></div>
-      <div><dt>Companion</dt><dd>Jetson Orin NX</dd></div>
-      <div><dt>Vision</dt><dd>ZED Mini, 63 mm baseline</dd></div>
-      <div class="nogps"><dt>Positioning</dt><dd>GNSS optional</dd></div>
-    </dl>
   </div>
   <script src="promo.js" defer></script>
 </section>

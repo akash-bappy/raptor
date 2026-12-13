@@ -104,6 +104,7 @@
       at(function () { el.style.transitionDelay = ''; }, 1200 + i * 130);
     });
     root.classList.remove('intro');
+    document.dispatchEvent(new Event('intro-done'));            // the 3D model may load now
     at(sweep, 600);
     setInterval(function () { if (!document.hidden) sweep(); }, 9000);
     head.querySelector('.hx-title').addEventListener('pointerenter', sweep);
@@ -124,37 +125,47 @@
   var clamp01 = function (v) { return Math.min(1, Math.max(0, v)); };
   var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
-  // ---- the 3D scroll tour -----------------------------------------------------------------------
+  // ---- the 3D scroll tour, in the hero ------------------------------------------------------------
   // The track is as tall as the steps need; its sticky child holds the viewer and the step panel. Scroll position
-  // picks the step; within an "in" or "out" step it scrubs the explode, so the parts move with the scroll.
+  // picks the step; within an "in" or "out" step it scrubs the explode, so the parts move with the scroll. On wide
+  // screens the first stretch belongs to the hero text: the model stays whole and spins, raised to sit level with
+  // the text, while the text scrolls up and fades; then it settles to the middle and the panel shows (.at-hero
+  // until then). On phones the text comes before the
+  // track, so the steps start at once.
   var tour = document.querySelector('[data-tour]');
   if (tour) {
     var track = tour.querySelector('.tour-track'), steps = tour.querySelectorAll('.tour-steps li');
+    var copy = tour.querySelector('.hx-copy'), sticky = tour.querySelector('.tour-sticky'), wideMq = matchMedia('(min-width: 861px)');
     var viewer = document.getElementById('model-viewer'), header = document.querySelector('.top');
     var countEl = tour.querySelector('.tour-count b'), totalEl = tour.querySelector('.tour-count span');
     var rail = tour.querySelector('.tour-rail i'), cur = -1, queued = false;
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     tour.classList.add('tour-on');
-    track.style.setProperty('--steps', steps.length);
     totalEl.textContent = pad(steps.length);
 
     var update = function () {
       queued = false;
+      var wide = wideMq.matches, lead = wide ? 1 : 0, n = steps.length + lead;
       var hdr = header ? header.offsetHeight : 0;
       root.style.setProperty('--hdr', hdr + 'px');
+      track.style.setProperty('--steps', n);
       var r = track.getBoundingClientRect(), span = r.height - (innerHeight - hdr);
       var p = span > 0 ? clamp01((hdr - r.top) / span) : 0;
-      var f = p * steps.length, i = Math.min(steps.length - 1, Math.floor(f)), t = clamp01((f - i) / 0.75);
-      var li = steps[i], ex = li.dataset.explode;
+      var f = p * n, i = Math.min(n - 1, Math.floor(f)), t = clamp01((f - i) / 0.75), k = i - lead;
+      var li = k >= 0 ? steps[k] : null, ex = li ? li.dataset.explode : '0';
       var e = ex === 'in' ? ease(t) : ex === 'out' ? 1 - ease(t) : Number(ex) || 0;
-      rail.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      copy.style.opacity = wide ? (1 - clamp01((f - 0.35) / 0.5)).toFixed(3) : '';
+      // raise the model to sit level with the hero text, which starts at the top of the pinned area
+      tour.style.setProperty('--lift', wide ? Math.min(0, (copy.offsetHeight - sticky.clientHeight) / 2) + 'px' : '0px');
+      rail.style.transform = 'scaleX(' + clamp01((f - lead) / steps.length).toFixed(4) + ')';
       if (i !== cur) {
-        steps.forEach(function (s, j) { s.classList.toggle('on', j === i); });
-        countEl.textContent = pad(i + 1);
+        tour.classList.toggle('at-hero', !li);
+        steps.forEach(function (s, j) { s.classList.toggle('on', j === k); });
+        if (li) countEl.textContent = pad(k + 1);
         cur = i;
       }
       var api = viewer && viewer.mvApi;
-      if (api) { api.select(li.dataset.part || null); api.explode(e); }
+      if (api) { api.select(li && li.dataset.part || null); api.explode(e); }
     };
     var queue = function () { if (!queued) { queued = true; requestAnimationFrame(update); } };
     addEventListener('scroll', queue, { passive: true });

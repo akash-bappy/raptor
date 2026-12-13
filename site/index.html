@@ -44,10 +44,18 @@
 </header>
 
 <main id="top">
-<section class="hx" aria-label="Introduction">
+<!-- The hero is also the 3D tour. promo.js adds .tour-on (not for reduced motion): the track grows tall and the
+     viewer stays pinned beside the title while the page scrolls. On wide screens the text above scrolls away and the
+     step panel takes its place; on phones the viewer and panel pin under the text. Each step names a group id from
+     viewer.js (data-part) or how far apart the model is (data-explode: 0, in, 1 or out). Without .tour-on the
+     viewer is ordinary, with its controls, and the steps are a list under it. -->
+<section class="hx" aria-label="Introduction" data-tour>
+  <!-- Fetch the viewer's two big files from the start, so the model shows as soon as the intro hands over. -->
+  <link rel="preload" href="model/raptor.glb" as="fetch" crossorigin>
+  <link rel="preload" href="vendor/three.module.min.js" as="script" crossorigin>
   <!-- Decoration only: a moving grid floor and a glow. -->
   <div class="hx-fx" aria-hidden="true"><div class="hx-grid"></div><div class="hx-glow"></div></div>
-  <div class="wrap hx-in">
+  <div class="wrap hx-stage">
     <div class="hx-copy">
       <!-- The intro (promo.js): the words of the full form appear, then a copy of each first letter rises into the title.
            This line marks the page before the hero paints so the title starts hidden; the finished state is the
@@ -60,35 +68,94 @@
       </div>
       <p class="hx-claim hx-rise">Autonomy with or without GPS.</p>
       <p class="lede hx-rise">It explores, detects what matters and responds, with all perception on board. GNSS helps when it is there and is not needed when it is not: stereo vision, a rangefinder and optical flow keep it on track. The current build is a 5-inch cinewhoop with an Isaac Sim twin that runs the same code.</p>
-      <div class="actions hx-rise">
-        <a class="btn primary" href="#take-apart">See it in 3D</a>
-        <a class="btn" href="#flight">Watch it fly</a>
-        <a class="btn" href="https://github.com/akash-bappy/raptor">Hardware repo</a>
+    </div>
+    <div class="tour-track">
+      <span class="tour-anchor" id="take-apart"></span>
+      <div class="tour-sticky">
+          <div class="tour-panel">
+            <p class="tour-count" aria-hidden="true"><b>01</b> / <span>09</span></p>
+            <div class="tour-rail" aria-hidden="true"><i></i></div>
+            <ol class="tour-steps">
+              <li data-explode="0"><em>The airframe</em><h3>One frame carries it all</h3><p>A 5-inch ducted cinewhoop: a bottom plate with four duct rings, hex-lattice side walls and a carbon top plate. Everything else hangs from it or sits on it.</p></li>
+              <li data-explode="in"><em>Exploded view</em><h3>Every component, off the frame</h3><p>Each part moves out along the way it comes off. The frame stays put.</p></li>
+              <li data-part="zed" data-explode="1"><em>Stereo camera</em><h3>ZED Mini</h3><p>On the front, 125 mm wide with a 63 mm baseline. Visual-inertial odometry and depth over USB 3, so it can fly without GPS.</p></li>
+              <li data-part="down" data-explode="1"><em>Rangefinder and optical flow</em><h3>LW20/C and PMW3901</h3><p>Looking down at the rear. The LW20/C gives height above the floor, 5 cm to 100 m; the PMW3901 gives horizontal velocity over a textured floor.</p></li>
+              <li data-part="fc" data-explode="1"><em>Flight controller</em><h3>Pixracer Pro</h3><p>Runs PX4 between the plates. Its own IMU, barometer and magnetometer feed EKF2 alongside the ZED Mini, the rangefinder and the flow sensor.</p></li>
+              <li data-part="compute" data-explode="1"><em>Companion computer</em><h3>Jetson Orin NX</h3><p>Hangs under the frame. Runs the ZED stack, MAVROS and the mission code, so perception stays on board.</p></li>
+              <li data-part="herelink" data-explode="1"><em>Radio link</em><h3>Herelink air unit</h3><p>Control, telemetry and video, in front of the flight controller between the plates.</p></li>
+              <li data-part="siyi" data-explode="1"><em>Gimbal camera</em><h3>SIYI A8 Mini</h3><p>On a damped mount under the front, behind the ZED Mini. The twin leaves it out.</p></li>
+              <li data-explode="out"><em>Back together</em><h3>Ready for the bench</h3><p>Motors, propellers, battery and wiring are not modelled yet. <a href="airframe.html">Specs, and where this model comes from</a>.</p></li>
+            </ol>
+          </div>
+        <div class="tour-view">
+<!-- The interactive 3D model. A section includes it with the "viewer" placeholder, at most once per page.
+     Put data-demo on the enclosing section to have it take itself apart once when it comes into view. -->
+<div id="model-viewer" class="mv">
+  <aside class="mv-side mv-ui" hidden aria-label="Parts">
+    <ul id="mv-list"></ul>
+  </aside>
+  <div class="mv-stage" id="mv-stage">
+    <!-- Shown while the model loads, and instead of it without WebGL or JavaScript. -->
+    <img class="mv-poster" src="media/raptor.webp" width="1100" height="832" loading="lazy" alt="Render of the airframe from its CAD">
+    <p class="mv-status" id="mv-status" role="status">Loading the 3D model…</p>
+    <noscript><p class="mv-status">The interactive model needs JavaScript.</p></noscript>
+    <div class="mv-labels" id="mv-labels" aria-hidden="true"></div>
+    <div class="mv-tip" id="mv-tip" hidden></div>
+  </div>
+  <div class="mv-bar mv-ui" hidden>
+    <button type="button" class="btn" id="mv-toggle">Explode</button>
+    <span class="mv-views" role="group" aria-label="Camera view">
+      <button type="button" class="btn" data-view="iso">3D</button>
+      <button type="button" class="btn" data-view="top">Top</button>
+      <button type="button" class="btn" data-view="front">Front</button>
+      <button type="button" class="btn" data-view="side">Side</button>
+      <button type="button" class="btn" data-view="under">Under</button>
+    </span>
+    <button type="button" class="btn" id="mv-labels-btn" aria-pressed="true">Labels</button>
+    <button type="button" class="btn" id="mv-spin" aria-pressed="false">Spin</button>
+  </div>
+  <p class="mv-info mv-ui" id="mv-info" aria-live="polite" hidden></p>
+</div>
+<!-- three.js and the 2.8 MB model load only when the viewer is about to scroll into view. -->
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script>
+// Load the 3D viewer (three.js plus a 2.8 MB model) only when the section is about to scroll into view.
+(function () {
+  var s = document.getElementById('mv-stage');
+  if (!s) return;
+  var started = false;
+  function load() { if (started) return; started = true; var m = document.createElement('script'); m.type = 'module'; m.src = 'viewer.js'; document.body.appendChild(m); }
+  // On the home page the hero intro runs first (html.intro): loading the model at the same time would stall it.
+  function go() {
+    if (!document.documentElement.classList.contains('intro')) return load();
+    document.addEventListener('intro-done', load, { once: true });
+    setTimeout(load, 6000);
+  }
+  if (!('IntersectionObserver' in window)) return go();
+  new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); go(); } }, { rootMargin: '400px' }).observe(s);
+})();
+</script>
+        </div>
       </div>
     </div>
-    <!-- Rendered from the 3D model by tools/render_images.py -->
-    <figure class="hx-drone">
-      <svg class="hx-ring" viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="r1" cx="100" cy="100" r="97"/>
-        <circle class="r2" cx="100" cy="100" r="88"/>
-        <circle class="r3" cx="100" cy="100" r="72"/>
-      </svg>
-      <div class="hx-img">
-        <img src="media/raptor.webp" width="1100" height="832" fetchpriority="high" alt="Render of RAPTOR from its CAD: four ducts under a carbon top plate, on tall legs, with the ZED Mini camera at the front.">
-      </div>
-      <span class="hx-box" aria-hidden="true"><em>raptor</em></span>
-      <span class="hx-scan" aria-hidden="true"></span>
-    </figure>
   </div>
-  <div class="wrap">
+  <script src="promo.js" defer></script>
+</section>
+
+<!-- The specs and links that used to sit under the hero text, in a band of their own after the 3D tour. -->
+<section id="glance" class="glance" aria-label="At a glance">
+  <div class="wrap glance-in">
     <dl class="hx-readout">
       <div><dt>Flight controller</dt><dd>Pixracer, PX4 v1.17.0</dd></div>
       <div><dt>Companion</dt><dd>Jetson Orin NX</dd></div>
       <div><dt>Vision</dt><dd>ZED Mini, 63 mm baseline</dd></div>
       <div class="nogps"><dt>Positioning</dt><dd>GNSS optional</dd></div>
     </dl>
+    <div class="actions">
+      <a class="btn primary" href="#flight">Watch it fly</a>
+      <a class="btn" href="https://github.com/akash-bappy/raptor">Hardware repo</a>
+    </div>
   </div>
-  <script src="promo.js" defer></script>
 </section>
 
 <!-- A scrolling strip of what the drone is. The second copy makes the loop seamless and is hidden from screen readers. -->
@@ -135,82 +202,9 @@
   </div>
 </section>
 
-<!-- Scroll tour: promo.js adds .tour-on, which makes the track tall and pins the viewer while the steps below
-     play in turn: explode, one component at a time, then back together. Each step names a group id from viewer.js
-     (data-part) or how far apart the model is (data-explode: 0, in, 1 or out). Without JavaScript, or for visitors
-     who ask for reduced motion, the steps are a plain list under an ordinary viewer. -->
-<section id="take-apart" class="pr" data-tour>
-  <div class="wrap">
-    <p class="eyebrow rv"><span>03</span>Hardware</p>
-    <h2 class="rv">Take it apart.</h2>
-    <p class="sub rv">The CAD the twin is built from. Scroll, and it comes apart one component at a time. Drag to turn it.</p>
-  </div>
-  <div class="tour-track">
-    <div class="wrap tour-sticky">
-      <div class="tour-view">
-<!-- The interactive 3D model. A section includes it with the "viewer" placeholder, at most once per page.
-     Put data-demo on the enclosing section to have it take itself apart once when it comes into view. -->
-<div id="model-viewer" class="mv">
-  <aside class="mv-side mv-ui" hidden aria-label="Parts">
-    <ul id="mv-list"></ul>
-  </aside>
-  <div class="mv-stage" id="mv-stage">
-    <!-- Shown while the model loads, and instead of it without WebGL or JavaScript. -->
-    <img class="mv-poster" src="media/raptor.webp" width="1100" height="832" alt="Render of the airframe from its CAD">
-    <p class="mv-status" id="mv-status" role="status">Loading the 3D model…</p>
-    <noscript><p class="mv-status">The interactive model needs JavaScript.</p></noscript>
-    <div class="mv-labels" id="mv-labels" aria-hidden="true"></div>
-    <div class="mv-tip" id="mv-tip" hidden></div>
-  </div>
-  <div class="mv-bar mv-ui" hidden>
-    <button type="button" class="btn" id="mv-toggle">Explode</button>
-    <span class="mv-views" role="group" aria-label="Camera view">
-      <button type="button" class="btn" data-view="iso">3D</button>
-      <button type="button" class="btn" data-view="top">Top</button>
-      <button type="button" class="btn" data-view="front">Front</button>
-      <button type="button" class="btn" data-view="side">Side</button>
-      <button type="button" class="btn" data-view="under">Under</button>
-    </span>
-    <button type="button" class="btn" id="mv-labels-btn" aria-pressed="true">Labels</button>
-    <button type="button" class="btn" id="mv-spin" aria-pressed="false">Spin</button>
-  </div>
-  <p class="mv-info mv-ui" id="mv-info" aria-live="polite" hidden></p>
-</div>
-<!-- three.js and the 2.8 MB model load only when the viewer is about to scroll into view. -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<script>
-// Load the 3D viewer (three.js plus a 2.8 MB model) only when the section is about to scroll into view.
-(function () {
-  var s = document.getElementById('mv-stage');
-  if (!s) return;
-  function go() { var m = document.createElement('script'); m.type = 'module'; m.src = 'viewer.js'; document.body.appendChild(m); }
-  if (!('IntersectionObserver' in window)) return go();
-  new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { o.disconnect(); go(); } }, { rootMargin: '400px' }).observe(s);
-})();
-</script>
-      </div>
-      <div class="tour-panel">
-        <p class="tour-count" aria-hidden="true"><b>01</b> / <span>09</span></p>
-        <div class="tour-rail" aria-hidden="true"><i></i></div>
-        <ol class="tour-steps">
-          <li data-explode="0"><em>The airframe</em><h3>One frame carries it all</h3><p>A 5-inch ducted cinewhoop: a bottom plate with four duct rings, hex-lattice side walls and a carbon top plate. Everything else hangs from it or sits on it.</p></li>
-          <li data-explode="in"><em>Exploded view</em><h3>Every component, off the frame</h3><p>Each part moves out along the way it comes off. The frame stays put.</p></li>
-          <li data-part="zed" data-explode="1"><em>Stereo camera</em><h3>ZED Mini</h3><p>On the front, 125 mm wide with a 63 mm baseline. Visual-inertial odometry and depth over USB 3, so it can fly without GPS.</p></li>
-          <li data-part="down" data-explode="1"><em>Rangefinder and optical flow</em><h3>LW20/C and PMW3901</h3><p>Looking down at the rear. The LW20/C gives height above the floor, 5 cm to 100 m; the PMW3901 gives horizontal velocity over a textured floor.</p></li>
-          <li data-part="fc" data-explode="1"><em>Flight controller</em><h3>Pixracer Pro</h3><p>Runs PX4 between the plates. Its own IMU, barometer and magnetometer feed EKF2 alongside the ZED Mini, the rangefinder and the flow sensor.</p></li>
-          <li data-part="compute" data-explode="1"><em>Companion computer</em><h3>Jetson Orin NX</h3><p>Hangs under the frame. Runs the ZED stack, MAVROS and the mission code, so perception stays on board.</p></li>
-          <li data-part="herelink" data-explode="1"><em>Radio link</em><h3>Herelink air unit</h3><p>Control, telemetry and video, in front of the flight controller between the plates.</p></li>
-          <li data-part="siyi" data-explode="1"><em>Gimbal camera</em><h3>SIYI A8 Mini</h3><p>On a damped mount under the front, behind the ZED Mini. The twin leaves it out.</p></li>
-          <li data-explode="out"><em>Back together</em><h3>Ready for the bench</h3><p>Motors, propellers, battery and wiring are not modelled yet. <a href="airframe.html">Specs, and where this model comes from</a>.</p></li>
-        </ol>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section id="explore" class="pr">
   <div class="wrap">
-    <p class="eyebrow rv"><span>04</span>Inside</p>
+    <p class="eyebrow rv"><span>03</span>Inside</p>
     <h2 class="rv">One airframe, four stories.</h2>
     <div class="explore rv">
       <a href="airframe.html"><img class="contain" src="media/raptor.webp" width="1100" height="832" loading="lazy" alt=""><b>Airframe</b><span>The specs, what is still to measure, and the full 3D viewer.</span></a>
@@ -223,7 +217,7 @@
 
 <section id="roadmap" class="pr">
   <div class="wrap">
-    <p class="eyebrow rv"><span>05</span>Status</p>
+    <p class="eyebrow rv"><span>04</span>Status</p>
     <h2 class="rv">Where it stands.</h2>
     <p class="sub rv">The twin flies end to end. The real drone comes next: its masses, battery and rate-loop tune are not measured yet.</p>
     <ol class="roadmap rv">
@@ -240,7 +234,7 @@
 
 <section id="runs" class="pr">
   <div class="wrap">
-    <p class="eyebrow rv"><span>06</span>Ecosystem</p>
+    <p class="eyebrow rv"><span>05</span>Ecosystem</p>
     <h2 class="rv">What runs on it.</h2>
     <p class="sub rv">Projects that fly on the drone or its twin, all on the same ROS 2 topics.</p>
     <div class="mini rv">
