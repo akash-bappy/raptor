@@ -1,23 +1,46 @@
-<div class="wrap hero">
-  <div class="hero-grid">
-    <div>
-      <p class="kicker">Flying in the twin · real drone next</p>
-      <h1>{{name}}</h1>
-      <p class="expand">Real-time Autonomous Patrol for Tactical Operation &amp; Reconnaissance</p>
-      <p class="lede">An autonomous drone that explores a GPS-denied space, detects what matters and responds, with all perception on board. The current build is a 5-inch cinewhoop with an Isaac Sim twin that runs the same code.</p>
-      <div class="actions">
+<section class="hx" aria-label="Introduction">
+  <!-- Decoration only: a moving grid floor and a glow. -->
+  <div class="hx-fx" aria-hidden="true"><div class="hx-grid"></div><div class="hx-glow"></div></div>
+  <div class="wrap hx-in">
+    <div class="hx-copy">
+      <!-- The intro (promo.js): the words of the full form appear, then a copy of each first letter rises into the title.
+           This line marks the page before the hero paints so the title starts hidden; the finished state is the
+           markup below, shown as is without JavaScript or with reduced motion, and by CSS after 6 s if the script fails. -->
+      <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate' in document.documentElement) document.documentElement.classList.add('intro');</script>
+      <div class="hx-head">
+        <p class="hx-pre">Project</p>
+        <h1 class="hx-title"><span class="glitch" data-text="RAPTOR"><span class="tl">R</span><span class="tl">A</span><span class="tl">P</span><span class="tl">T</span><span class="tl">O</span><span class="tl">R</span></span></h1>
+        <p class="hx-full"><span class="fw"><b>R</b>eal-time</span> <span class="fw"><b>A</b>utonomous</span> <span class="fw"><b>P</b>atrol for</span><br> <span class="fw"><b>T</b>actical</span> <span class="fw"><b>O</b>peration &amp;</span> <span class="fw"><b>R</b>econnaissance</span></p>
+      </div>
+      <p class="hx-claim hx-rise">Autonomy with or without GPS.</p>
+      <p class="lede hx-rise">It explores, detects what matters and responds, with all perception on board. GNSS helps when it is there and is not needed when it is not: stereo vision, a rangefinder and optical flow keep it on track. The current build is a 5-inch cinewhoop with an Isaac Sim twin that runs the same code.</p>
+      <div class="actions hx-rise">
         <a class="btn primary" href="#take-apart">See it in 3D</a>
+        <a class="btn" href="#flight">Watch it fly</a>
         <a class="btn" href="https://github.com/akash-bappy/raptor">Hardware repo</a>
-        <a class="btn" href="https://github.com/akash-bappy/bisg_isaac">Digital twin</a>
       </div>
     </div>
     <!-- Rendered from the 3D model by tools/render_images.py -->
-    <img class="hero-img" src="media/raptor.webp" width="1100" height="832" fetchpriority="high" alt="Render of {{name}} from its CAD: four ducts under a carbon top plate, on tall legs, with the ZED Mini camera at the front.">
+    <figure class="hx-drone">
+      <svg class="hx-ring" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="r1" cx="100" cy="100" r="97"/>
+        <circle class="r2" cx="100" cy="100" r="88"/>
+        <circle class="r3" cx="100" cy="100" r="72"/>
+      </svg>
+      <div class="hx-img">
+        <img src="media/raptor.webp" width="1100" height="832" fetchpriority="high" alt="Render of {{name}} from its CAD: four ducts under a carbon top plate, on tall legs, with the ZED Mini camera at the front.">
+      </div>
+      <span class="hx-box" aria-hidden="true"><em>raptor</em></span>
+      <span class="hx-scan" aria-hidden="true"></span>
+    </figure>
   </div>
-  <div class="facts">
-    <div class="fact"><b>Flight controller</b><span>Pixracer, PX4 v1.17.0</span></div>
-    <div class="fact"><b>Companion</b><span>Jetson Orin NX</span></div>
-    <div class="fact"><b>Vision</b><span>ZED Mini, 63 mm baseline</span></div>
-    <div class="fact"><b>Positioning</b><span>No GPS</span></div>
+  <div class="wrap">
+    <dl class="hx-readout">
+      <div><dt>Flight controller</dt><dd>Pixracer, PX4 v1.17.0</dd></div>
+      <div><dt>Companion</dt><dd>Jetson Orin NX</dd></div>
+      <div><dt>Vision</dt><dd>ZED Mini, 63 mm baseline</dd></div>
+      <div class="nogps"><dt>Positioning</dt><dd>GNSS optional</dd></div>
+    </dl>
   </div>
-</div>
+  <script src="promo.js" defer></script>
+</section>

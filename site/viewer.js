@@ -660,6 +660,13 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
   resize();
   setTimeout(() => buildEdges(edgeQueue), 50);
   demo();
+  // Scroll tour (the home page's [data-tour] section): promo.js sets how far apart the model is and which group is
+  // selected as the page scrolls, through this. It waits for the 'mv-ready' event if the model is still loading.
+  root.mvApi = {
+    explode(v) { anim = null; setExplode(v); },
+    select(id) { const g = (id && groups.find(x => x.id === id)) || null; if (g !== selGroup) select(g); },
+  };
+  root.dispatchEvent(new Event('mv-ready'));
 }, ev => {
   if (ev.total) status.textContent = `Loading the 3D model… ${Math.round(100 * ev.loaded / ev.total)}%`;
 }, err => { console.error(err); fail('The 3D model did not load.'); });
