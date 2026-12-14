@@ -1,0 +1,65 @@
+/* the drone, its reticle, the detection box and the scan line */
+/* the four facts as a HUD readout, at the foot of the hero: two by two in the text's column, four across in the tour */
+.hx-readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin: 0; }
+.hx-readout div { position: relative; padding-top: 12px; border-top: 1px solid var(--line); }
+.hx-readout div::before { content: ""; position: absolute; left: 0; top: -1px; width: 28px; border-top: 1px solid var(--accent); }
+.hx-readout dt { font: 600 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.hx-readout dd { margin: 4px 0 0; font-size: 17px; font-weight: 650; }
+.hx-readout .nogps dd { color: var(--accent); }
+.hx-readout .nogps dd::after { content: ""; display: inline-block; width: 0.5em; height: 1em; margin-left: 6px; vertical-align: -2px; background: var(--accent); }
+
+@media (max-width: 860px) {
+  .hx-stage { grid-template-columns: 1fr; grid-template-rows: none; }
+  .hx-copy, .hx-specs, .hx .tour-track { grid-column: 1; grid-row: auto; }
+  .hx-readout { gap: 8px 16px; }                      /* compact, so the model still shows on the first screen */
+  .hx-readout div { padding-top: 6px; }
+  .hx-readout dt { font-size: 10px; }
+  .hx-readout dd { margin-top: 0; font-size: 13px; }
+  main > section.hx { padding-top: 28px; }
+}
+/* ticker */
+.ticker { overflow: hidden; border-block: 1px solid var(--line); background: var(--surface); }
+.ticker-track { display: flex; width: max-content; }
+.ticker ul { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ticker li { display: flex; align-items: center; gap: 18px; padding: 13px 18px; font: 600 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.ticker li::after { content: ""; width: 6px; height: 6px; margin-left: 18px; background: var(--accent); transform: rotate(45deg); }
+
+/* promo sections: an index eyebrow and a big headline */
+main > section.pr { padding: 96px 0; }
+.eyebrow { display: flex; align-items: center; gap: 12px; font: 600 12px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.eyebrow span { padding: 1px 7px; border: 1px solid var(--accent); border-radius: 4px; letter-spacing: 0.06em; }
+.eyebrow::after { content: ""; flex: 0 1 120px; border-top: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.pr h2 { margin-top: 16px; font-size: clamp(32px, 5vw, 56px); font-weight: 820; letter-spacing: -0.025em; line-height: 1.02; }
+.pr .sub { margin-top: 16px; font-size: 17px; }
+
+/* the flight video in a HUD frame */
+.media.hud { max-width: none; margin-top: 40px; }
+.hud-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; padding: 0 4px 10px; font: 600 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.hud-bar span { display: inline-flex; align-items: center; gap: 9px; }
+.rec { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+.hud-frame { position: relative; padding: 10px; }
+.media.hud video { border-radius: 6px; border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); box-shadow: 0 30px 80px -40px var(--accent); }
+
+/* numbers */
+.numbers { margin-top: 40px; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.numbers > div { padding: 22px 22px 20px; --bl: 14px; }
+.numbers b { font-size: clamp(42px, 5.6vw, 62px); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent); }
+#numbers .note { margin-top: 24px; }
+
+/* cards: a spotlight that follows the pointer (effects.js sets --mx and --my) */
+.explore a, .mini a { position: relative; transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.explore a::before, .mini a::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+.explore a:hover, .mini a:hover { transform: translateY(-3px); box-shadow: 0 18px 50px -28px var(--accent); }
+.explore a:hover::before, .mini a:hover::before { opacity: 1; }
+
+/* roadmap: glowing done steps, and the step in progress pulses */
+.roadmap li.done::before { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 14px var(--accent); }
+.roadmap li.done + li:not(.done)::before { border-color: var(--accent); }
+
+/* closing call to action */
+.cta { position: relative; overflow: hidden; isolation: isolate; }
+.cta .wrap { position: relative; z-index: 1; }
+.cta .hx-grid { height: 75%; }
+.cta h2 { font-size: clamp(36px, 6.4vw, 68px); text-transform: uppercase; letter-spacing: 0; }
+

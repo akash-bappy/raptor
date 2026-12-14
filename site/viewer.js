@@ -112,6 +112,9 @@ const $ = id => document.getElementById(id);
 const root = $('model-viewer');
 if (!root) throw new Error('no #model-viewer');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// In the home page's scroll tour the page drives the model (hero-tour.js): it does not spin or take the pointer, and it
+// is drawn only when the scroll position changes, so a still page costs nothing.
+const tour = !reduced && !!root.closest('[data-tour]');
 const stage = $('mv-stage'), status = $('mv-status'), tip = $('mv-tip'), labelLayer = $('mv-labels');
 
 function fail(msg) { status.textContent = msg; status.hidden = false; }
@@ -123,12 +126,13 @@ try {
   fail('The 3D view needs WebGL, which this browser does not offer.');
   throw e;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, tour ? 1.5 : 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !tour;                    // no floor shadow in the home page's tour
 renderer.shadowMap.type = THREE.VSMShadowMap;         // soft contact shadow on the floor; only the floor receives
 renderer.domElement.setAttribute('role', 'img');
-renderer.domElement.setAttribute('aria-label', 'Interactive 3D model of the RAPTOR airframe. Drag to rotate. Use the Explode button to pull it apart.');
+renderer.domElement.setAttribute('aria-label', tour ? '3D model of the RAPTOR airframe. Scrolling turns it and brings out one part at a time.'
+  : 'Interactive 3D model of the RAPTOR airframe. Drag to rotate. Use the Explode button to pull it apart.');
 stage.prepend(renderer.domElement);
 
 // ---- scene: image-based light, a key light that casts the floor shadow, a cool rim from behind -----
@@ -151,6 +155,7 @@ scene.add(rim);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.ShadowMaterial({ opacity: 0.3 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
+floor.visible = !tour;
 scene.add(floor);
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 20);
@@ -159,7 +164,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.enablePan = false;
 controls.enableZoom = false;            // wheel zoom would hijack page scroll; turned on after a click
-controls.autoRotate = !reduced;
+controls.autoRotate = !reduced && !tour;
 controls.autoRotateSpeed = 0.8;
 renderer.domElement.style.touchAction = 'pan-y';   // vertical swipes still scroll the page on phones
 
@@ -171,6 +176,9 @@ const groups = GROUPS.map(g => ({ ...g, parts: [], meshes: [], prog: 0, box: new
 const meshes = [];
 const allBox = new THREE.Box3();
 let explode = 0, anim = null, viewAnim = null, visible = false, raf = 0, hoverGroup = null, selGroup = null;
+let focusFrom = null, focusTo = null, focusT = 0;      // the scroll tour: the part the focus leaves and the one it goes to
+let frameK = 1;                                        // and how far back the camera stands
+let turnDeg = 43, tiltDeg = 25;                        // and where it looks from: degrees round from the front, and above level
 let PARTS = [], shadowBase = 0.3, loaded = false, labelsOn = true, zoomK = 1, lastZoom = -1e9, lastT = 0, snapCam = true;
 
 function resize() {
@@ -204,6 +212,7 @@ function applyExplode() {
         (o[2] + r[2] * sz) * e,
       );
       p.node.position.copy(p.base).add(p.off);
+      p.node.scale.copy(p.scale0);
       tmpBox.copy(p.box).translate(p.off);
       g.box.union(tmpBox);
     }
@@ -263,6 +272,32 @@ function updateTraces() {
   traces.visible = explode > 0.01;
 }
 
+// ---- focusing on one group (the scroll tour) ----------------------------------------------------
+// The camera closes in on one group, which stays where it belongs (updateRig), and the others turn nearly clear. The
+// focus moves straight from focusFrom to focusTo as focusT runs from 0 to 1; null stands for the whole drone.
+const mountLit = new THREE.Color(0xaab0b9);            // the printed mount's colour while the frame is in focus
+const GHOST = 0.03;                                   // how solid the other groups stay (0.03: 97% clear)
+function applyFocus() {
+  const e = focusT, whole = (focusFrom ? 0 : 1 - e) + (focusTo ? 0 : e);   // how much of the view is the whole drone
+  for (const g of groups) {
+    const a = !focusFrom || g === focusFrom ? 1 : GHOST, b = !focusTo || g === focusTo ? 1 : GHOST;
+    const solidity = a + (b - a) * e;
+    // Outlines fade with the focus instead of switching, so nothing pops: accent on the part in focus, faint on the rest.
+    const mine = (g === focusFrom ? 1 - e : 0) + (g === focusTo ? e : 0);
+    g.outline ||= new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
+    g.outline.color.copy(edgeMat.color).lerp(accent, g.bare ? 0 : mine);
+    g.outline.opacity = edgeMat.opacity * (whole + Math.max(0, 1 - whole - mine) * 0.25) + mine * (g.bare ? 0.32 : 0.28);
+    for (const m of g.meshes) {
+      m.material.transparent = solidity < 0.999;
+      m.material.opacity = solidity;
+      m.material.depthWrite = solidity > 0.35;
+      if (m.userData.edges) m.userData.edges.material = g.outline;
+      if (m.userData.mount) m.material.color.set(PRINT.color).lerp(mountLit, mine);
+    }
+  }
+}
+const sphere = new THREE.Sphere();
+
 // ---- camera framing ---------------------------------------------------------------------------
 // The distance that fits the corners of the given parts' boxes, checked from eight headings around the vertical at
 // the current elevation. Taking the worst heading keeps the distance still while the model spins. `gutter` is the
@@ -270,11 +305,11 @@ function updateTraces() {
 const camDir = new THREE.Vector3(), wantTarget = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0), fR = new THREE.Vector3(), fU = new THREE.Vector3(), fD = new THREE.Vector3(), fQ = new THREE.Vector3();
 const corner = new THREE.Vector3();
-function fitDistance(parts, centre, gutter = 0) {
+function fitDistance(parts, centre, gutter = 0, look = camDir) {
   const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), ht = vt * camera.aspect * (1 - 2 * gutter);
   let need = 0;
   for (let a = 0; a < 8; a++) {
-    fD.copy(camDir).applyAxisAngle(UP, (a * Math.PI) / 4);
+    fD.copy(look).applyAxisAngle(UP, (a * Math.PI) / 4);
     fR.crossVectors(UP, fD);
     if (fR.lengthSq() < 1e-6) fR.set(1, 0, 0); else fR.normalize();
     fU.crossVectors(fD, fR);
@@ -299,17 +334,37 @@ function updateRig(dt, now) {
   camDir.copy(camera.position).sub(controls.target);
   let dist = camDir.length();
   camDir.divideScalar(dist || 1);
+  if (tour) {
+    const a = THREE.MathUtils.degToRad(turnDeg), e = THREE.MathUtils.degToRad(tiltDeg);
+    camDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+  }
   const gutter = 125 / Math.max(stage.clientWidth, 1) * labelRoom();
   allBox.getCenter(wantTarget);
-  const full = fitDistance(PARTS, wantTarget, gutter);
-  let want = full;
+  const full = fitDistance(PARTS, wantTarget, gutter, tour ? BASE_DIR : camDir);     // in the tour, one size from every angle
+  let want = full * frameK;
   if (selGroup) {
     selGroup.box.getCenter(wantTarget);
     want = THREE.MathUtils.clamp(fitDistance(selGroup.parts, wantTarget, gutter) * 1.8, full * 0.42, full);
   }
+  if (focusFrom || focusTo) {
+    // The sphere round a group looks the same size from any angle, so the camera can turn about it and the part never
+    // leaves the frame: at most 2/3 of the height and, on wide screens, 2/5 of the width, clear of the caption cards.
+    const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), ht = vt * camera.aspect, all = want, mid = wantTarget.clone();
+    const look = g => {
+      if (!g) return [mid, all];
+      g.box.getBoundingSphere(sphere);
+      const close = sphere.radius / Math.min(vt * 0.66, ht * (camera.aspect > 1 ? 0.4 : 0.8));
+      // never farther than the whole drone (the frame, its full width, is as far as that: data-zoom brings it nearer)
+      return [sphere.center.clone(), Math.min(close, all * (g.bare ? (camera.aspect > 1 ? 1 : 0.9) : 0.85))];
+    };
+    const e = focusT, [from, near] = look(focusFrom), [to, far] = look(focusTo);
+    wantTarget.lerpVectors(from, to, e);
+    // on the way from one part to the next, stand back by the distance between them, so neither is lost
+    want = near * Math.pow(far / near, e) + from.distanceTo(to) * Math.sin(Math.PI * e) ** 2;
+  }
   controls.minDistance = want * 0.35;
   controls.maxDistance = want * 2.6;
-  const k = snapCam || reduced ? 1 : 1 - Math.exp(-dt * 6);
+  const k = snapCam || reduced || tour ? 1 : 1 - Math.exp(-dt * 6);
   if (now - lastZoom < 450) zoomK = THREE.MathUtils.clamp(dist / want, 0.35, 2.6);
   else dist += (want * zoomK - dist) * k;
   const moved = controls.target.distanceTo(wantTarget);
@@ -374,6 +429,7 @@ function paint() {
     b.classList.toggle('hover', g === hoverGroup);
     b.setAttribute('aria-pressed', String(g === selGroup));
   });
+  if (focusFrom || focusTo) applyFocus();
   invalidate();
 }
 new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -628,14 +684,17 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
     const g = groups.find(x => x.test(node.name));
     if (!g) { unmatched.push(node.name); node.visible = false; continue; }
     const box = new THREE.Box3().setFromObject(node);
-    g.parts.push({ node, box, c: box.getCenter(new THREE.Vector3()), base: node.position.clone(), off: new THREE.Vector3() });
+    g.parts.push({ node, box, c: box.getCenter(new THREE.Vector3()), base: node.position.clone(), scale0: node.scale.clone(), off: new THREE.Vector3() });
     node.traverse(o => {
       if (!o.isMesh) return;
       edgeQueue.push({ mesh: o, geo: o.geometry });
-      o.geometry = toCreasedNormals(o.geometry, Math.PI / 6);   // crisp CAD edges, smooth curves
+      // Crisp CAD edges, smooth curves. toCreasedNormals joins points within 0.01 units, so it is given millimetres:
+      // in the model's metres it would join everything within 1 cm, which is wrong and takes many seconds.
+      o.geometry = toCreasedNormals(o.geometry.clone().scale(1000, 1000, 1000), Math.PI / 6).scale(0.001, 0.001, 0.001);
       o.material = finish(node.name, o.material, o.geometry);
       o.castShadow = true;
       o.userData.group = g;
+      o.userData.mount = node.name.includes('MountingV3');        // the 3D-printed mount, shown lighter when the frame is in focus
       g.meshes.push(o); meshes.push(o);
     });
   }
@@ -660,11 +719,17 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
   resize();
   setTimeout(() => buildEdges(edgeQueue), 50);
   demo();
-  // Scroll tour (the home page's [data-tour] section): promo.js sets how far apart the model is and which group is
-  // selected as the page scrolls, through this. It waits for the 'mv-ready' event if the model is still loading.
+  // Scroll tour (the home page's [data-tour] section): hero-tour.js drives the model through this as the page scrolls.
+  // It waits for the 'mv-ready' event if the model is still loading.
   root.mvApi = {
-    explode(v) { anim = null; setExplode(v); },
-    select(id) { const g = (id && groups.find(x => x.id === id)) || null; if (g !== selGroup) select(g); },
+    focus(fromId, toId, t) {                                // from one group to the next, t from 0 to 1
+      const find = id => groups.find(x => x.id === id) || null, a = find(fromId), b = find(toId), f = a === b ? 1 : clamp01(t);
+      if (a === focusFrom && b === focusTo && f === focusT) return;
+      focusFrom = a; focusTo = b; focusT = f;
+      applyFocus(); invalidate();
+    },
+    frame(k) { if (k !== frameK) { frameK = k; invalidate(); } },          // above 1, the model is drawn smaller
+    view(turn, tilt) { if (turn !== turnDeg || tilt !== tiltDeg) { turnDeg = turn; tiltDeg = tilt; invalidate(); } },
   };
   root.dispatchEvent(new Event('mv-ready'));
 }, ev => {

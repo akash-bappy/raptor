@@ -6,6 +6,7 @@
   site/src/footer.html      the footer
   site/src/sections/*.html  one file per section; a section can appear on more than one page
   site/src/partials/*.html  blocks a section includes by name, e.g. {{viewer}} for partials/viewer.html
+  site/src/css/*.css        the styles, joined in file name order into site/style.css
 
 Each page in "pages" is written to site/<file>. Its "sections" name files in sections/ (without
 .html), in order. A page with a "nav" label goes in the header menu, in the order listed, and gets
@@ -107,6 +108,8 @@ def build():
         values["pager"] = pager_html(in_nav, f, "Home")
         values["footer"] = fill(footer, values, "footer.html").strip("\n")
         out[f] = fill(layout, values, f"layout.html for {f}")
+    out["style.css"] = f"/* {MARK} from site/src/css/. Edit the files there and rebuild. */\n" + "".join(
+        p.read_text() for p in sorted((SRC / "css").glob("*.css")))
     stale = [p for p in SITE.glob("*.html") if p.name not in out and MARK in p.read_text()[:400]]
     return out, stale
 
@@ -118,14 +121,14 @@ def main():
         bad += [p.name + " (no longer listed)" for p in stale]
         if bad:
             sys.exit("out of date: " + ", ".join(bad) + ". Run python3 tools/build_site.py")
-        print(f"{len(out)} pages up to date")
+        print(f"{len(out)} files up to date")
         return
     for f, text in out.items():
         (SITE / f).write_text(text)
     for p in stale:
         p.unlink()
         print(f"removed site/{p.name}, no longer in site.json")
-    print(f"wrote {len(out)} pages: {', '.join(out)}")
+    print(f"wrote {len(out)} files: {', '.join(out)}")
 
 
 if __name__ == "__main__":

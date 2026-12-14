@@ -11,7 +11,7 @@
       "file": "index.html",
       "title": "{{name}}",
       "description": "RAPTOR, Real-time Autonomous Patrol for Tactical Operation & Reconnaissance, is an autonomous drone that explores GPS-denied spaces and detects what matters. The current build is a 5-inch cinewhoop with an Isaac Sim digital twin.",
-      "sections": ["hero", "home-glance", "home-ticker", "home-flight", "home-numbers", "home-explore", "home-roadmap", "home-projects", "home-follow"]
+      "sections": ["hero", "home-ticker", "home-flight", "home-numbers", "home-explore", "home-roadmap", "home-projects", "home-follow"]
     },
     {
       "file": "mission.html",

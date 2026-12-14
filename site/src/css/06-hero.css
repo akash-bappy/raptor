@@ -1,0 +1,89 @@
+/* ───────────── home: product promo ─────────────
+   Futuristic layer for the home page only: a HUD hero with a glitching name, a decoding subtitle and a
+   scanned drone, a ticker, corner-bracket frames, count-up numbers and scroll reveals. Colours come from
+   the tokens, so it works in both themes. Every animation sits inside prefers-reduced-motion: no-preference,
+   and the hero and effect scripts do nothing for visitors who ask for reduced motion. */
+
+/* corner brackets: an element with .brk-style framing draws four L-shaped corners in --bc */
+.hud-frame, .numbers > div {
+  --bc: var(--accent); --bl: 16px; --bw: 2px;
+  background:
+    linear-gradient(var(--bc) 0 0) 0 0 / var(--bl) var(--bw), linear-gradient(var(--bc) 0 0) 0 0 / var(--bw) var(--bl),
+    linear-gradient(var(--bc) 0 0) 100% 0 / var(--bl) var(--bw), linear-gradient(var(--bc) 0 0) 100% 0 / var(--bw) var(--bl),
+    linear-gradient(var(--bc) 0 0) 0 100% / var(--bl) var(--bw), linear-gradient(var(--bc) 0 0) 0 100% / var(--bw) var(--bl),
+    linear-gradient(var(--bc) 0 0) 100% 100% / var(--bl) var(--bw), linear-gradient(var(--bc) 0 0) 100% 100% / var(--bw) var(--bl);
+  background-repeat: no-repeat;
+}
+
+/* hero. --tour-step: how much page each tour step takes (shorter = shorter hero). --floor: how high up the screen the
+   floor grid reaches. */
+.hx { --tour-step: 55svh; --floor: 36svh; }
+main > section.hx { position: relative; overflow: clip; padding: 40px 0 36px; border-top: 0; isolation: isolate; }
+.hx .wrap { position: relative; z-index: 1; width: 100%; }
+.hx-fx { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+/* in the hero the backdrop stays on screen while the 3D tour scrolls by */
+.hx > .hx-fx { position: sticky; inset: auto; top: var(--hdr, 57px); height: calc(100svh - var(--hdr, 57px)); margin-bottom: calc(var(--hdr, 57px) - 100svh); }
+/* The floor grid, drawn by grid.js (its square size and speed are there). It reaches --floor above the bottom. */
+.hx-grid { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--floor, 75%); color: var(--accent); }
+.hx-glow { position: absolute; inset: 0; background:
+  radial-gradient(42% 48% at 74% 42%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+  radial-gradient(30% 36% at 88% 18%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%); }
+.hx::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--text) 5%, transparent) 0 1px, transparent 1px 4px); }
+.hx-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; align-items: start; }
+
+/* The title font: Orbitron (the logo's typeface), cut down to the letters of RAPTOR and PROJECT and renamed, as its
+   licence asks of modified copies. Licence in fonts/OFL.txt. */
+@font-face { font-family: "RAPTOR Title"; src: url("fonts/raptor-title-black.woff") format("woff"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "RAPTOR Title"; src: url("fonts/raptor-title-medium.woff") format("woff"); font-weight: 500; font-display: swap; }
+/* The text fills its half: every size below is a share of the column's width (cqi), so the lines keep the same shape at
+   any window size. Words keep their natural spacing; text-wrap: pretty evens out the line ends. */
+.hx-copy { container-type: inline-size; }
+/* the text, the specs under it, and the 3D view beside both (the last row takes up the view's extra height) */
+.hx-stage { grid-template-rows: auto 1fr; }
+.hx-copy { grid-column: 1; grid-row: 1; }
+.hx-specs { grid-column: 1; grid-row: 2; }
+.hx .tour-track { grid-column: 2; grid-row: 1 / span 2; }
+.hx-pre { margin: 0 0 clamp(12px, 2.4svh, 22px); font: 500 clamp(12px, 2.8cqi, 17px)/1 "RAPTOR Title", var(--mono); letter-spacing: 0.55em; text-transform: uppercase; color: var(--muted); }
+.hx-title { margin: 0; font: 900 20.3cqi/0.95 "RAPTOR Title", var(--sans); letter-spacing: 0.02em; }
+/* the full form under the name, in two rows, and the intro that builds the name from it (hero-intro.js). While
+   html.intro is set the words, the letters and the copy below wait hidden; hero-intro.js shows them in turn. The 6 s
+   fallback shows everything if the script never runs. */
+.hx-head { position: relative; }
+.hx-full { margin-top: clamp(20px, 3.6svh, 34px); font: 500 4.25cqi/1.45 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.hx-full b { color: inherit; font-weight: 700; transition: color 0.9s ease, text-shadow 0.9s ease, opacity 0.5s ease; }
+.hx-full b.glow { color: var(--accent); text-shadow: 0 0 18px var(--accent); transition: color 0.3s ease, text-shadow 0.3s ease; }
+.hx-full b.sent { opacity: 0.3; transition: none; }
+.fw { display: inline-block; white-space: nowrap; transition: opacity 0.5s ease, transform 0.5s cubic-bezier(.2, .8, .2, 1), filter 0.5s ease; }
+.tl { transition: color 0.9s ease, text-shadow 0.9s ease; }
+.tl.land { color: var(--accent); text-shadow: 0 0 22px var(--accent); transition: none; }
+/* a lit pair: a letter of the name and its initial in the full form glow together, and fade back together */
+.tl.lit, .hx-full b.lit { color: var(--accent); transition: color 0.25s ease, text-shadow 0.25s ease; }
+.tl.lit { text-shadow: 0 0 26px color-mix(in srgb, var(--accent) 75%, transparent); }
+.hx-full b.lit { text-shadow: 0 0 14px var(--accent); }
+.hx-rise { transition: opacity 0.7s ease, transform 0.7s cubic-bezier(.2, .8, .2, 1); }
+.intro .hx-pre:not(.on), .intro .fw:not(.on), .intro .hx-rise:not(.on) { opacity: 0; animation: intro-safe 0.4s 6s forwards; }
+.intro .tl:not(.on) { opacity: 0; animation: intro-show 0.4s 6s forwards; }
+.intro .fw:not(.on) { transform: translateY(12px); filter: blur(6px); }
+.intro .hx-pre:not(.on) { letter-spacing: 1.1em; filter: blur(4px); }
+.hx-pre { transition: opacity 0.9s ease, letter-spacing 1.4s cubic-bezier(.2, .8, .2, 1), filter 0.9s ease; }
+.intro .hx-rise:not(.on) { transform: translateY(16px); }
+.intro .glitch, .intro .glitch::before, .intro .glitch::after { animation: none; }
+@keyframes intro-safe { to { opacity: 1; transform: none; filter: none; } }
+@keyframes intro-show { to { opacity: 1; } }
+/* a first letter on its way up into the name */
+.hx-fly { position: absolute; left: 0; top: 0; margin: 0; font-weight: 850; letter-spacing: 0.03em; white-space: nowrap; color: var(--accent); transform-origin: 0 0; pointer-events: none;
+  text-shadow: 0 0 22px var(--accent); will-change: transform; }
+
+.hx-claim { margin-top: clamp(18px, 4.4svh, 42px); white-space: nowrap; font-size: 6.8cqi; font-weight: 750; line-height: 1.15; letter-spacing: -0.01em;
+  background: linear-gradient(95deg, var(--text) 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hx .lede { margin-top: clamp(16px, 2.6svh, 26px); line-height: 1.75; max-width: none; font-size: clamp(15px, 3.4cqi, 20px); text-wrap: pretty; }
+.btn.primary { box-shadow: 0 10px 30px -10px var(--accent); }
+
+/* the glitching name: two colour-split copies that show in short bursts */
+/* the glitch: the title shears, and two coloured copies of its text flash in slices, in short bursts */
+.glitch { position: relative; display: inline-block; }
+.glitch::before, .glitch::after { content: attr(data-text); position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
+.glitch::before { color: var(--accent); }
+.glitch::after { color: var(--accent-2); }
+

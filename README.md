@@ -61,13 +61,15 @@ The site has a showcase home page and one page per topic (Mission, Airframe, No 
 |---|---|
 | `site/src/site.json` | Settings (`vars`: name, tagline, URL, author, year) and the `pages`. Each page has its file, title, description and list of sections. A `nav` label puts a page in the header menu, in the order listed. `"hide": true` leaves a page or a section out without deleting it |
 | `site/src/sections/*.html` | One file per section. The `home-*` ones and `hero` make up the home page. To add a section, add a file and list it in a page's `sections`; to add a page, add an entry to `pages` |
-| `site/src/partials/*.html` | Blocks a section includes by name. `partials/viewer.html` is the 3D viewer, included with `{{viewer}}` on the home page and the Airframe page |
+| `site/src/partials/*.html` | Blocks a section includes by name. `partials/viewer.html` is the 3D viewer, included with `{{viewer}}` on the home page and the Airframe page. The home hero is split into `hero_text` (title and intro), `hero_specs` (the four facts under them), `hero_steps` (the scroll tour: one caption per part, with its side and viewing angle) and `hero_backdrop`; `logo` is the header logo |
+| `site/src/css/*.css` | The styles, one file per area, joined in file name order into `site/style.css` (generated, so don't edit it). The tour's length (`--tour-step`) and the floor grid's height (`--floor`) are in `06-hero.css`; its layout is in `08-tour.css` |
 | `site/src/layout.html` | The page shell: head and header |
 | `site/src/footer.html` | The footer. Author and year come from `vars` |
 | `site/media/` | Pictures and the generation 1 flight clip. Keep videos short and small (the clip is 14 s, 2 MB); `.gitignore` lets MP4s in only here |
+| `site/grid.js`, `hero-intro.js`, `hero-tour.js`, `effects.js` | The home page scripts: the flowing floor grid, the name animation, the 3D scroll tour, and the count-ups and reveals |
 | `site/site.js` | The light/dark switch, videos that play only while on screen, and forwarding of old one-page links (`/#model`) to the new pages |
 
-`{{name}}` and the other `vars` can be used in any section. After an edit, run `python3 tools/build_site.py` (standard library only). It writes every page and removes pages no longer listed. Preview with `python3 -m http.server -d site`. The Pages workflow runs the same build before deploying, so the live site always matches `site/src/`. After changing the 3D model, the favicon, or the name or tagline, run `python3 tools/render_images.py` (needs Chrome and Pillow) to redraw the hero render, the link preview image (`site/media/og.jpg`), the home-screen icon and the Twin card picture.
+`{{name}}` and the other `vars` can be used in any section. After an edit, run `python3 tools/build_site.py` (standard library only). It writes every page and `style.css`, and removes pages no longer listed. Preview with `python3 -m http.server -d site`. The Pages workflow runs the same build before deploying, so the live site always matches `site/src/`. After changing the 3D model, the favicon, or the name or tagline, run `python3 tools/render_images.py` (needs Chrome and Pillow) to redraw the hero render, the link preview image (`site/media/og.jpg`), the home-screen icon and the Twin card picture.
 
 ## Related repos
 

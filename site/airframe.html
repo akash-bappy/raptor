@@ -7,6 +7,8 @@
 <title>Airframe · RAPTOR</title>
 <meta name="description" content="The 5-inch ducted cinewhoop in 3D, from its Onshape CAD: turn it, take it apart, and see what each part is. Plus the specs that are known and the ones still to measure.">
 <link rel="stylesheet" href="style.css">
+<!-- For the 3D viewer (viewer.js). It must come before any module is loaded or preloaded. -->
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="canonical" href="https://akash-bappy.github.io/raptor/airframe.html">
@@ -78,7 +80,6 @@
   <p class="mv-info mv-ui" id="mv-info" aria-live="polite" hidden></p>
 </div>
 <!-- three.js and the 2.8 MB model load only when the viewer is about to scroll into view. -->
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script>
 // Load the 3D viewer (three.js plus a 2.8 MB model) only when the section is about to scroll into view.
 (function () {
