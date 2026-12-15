@@ -6,7 +6,7 @@
 //    While they fly, "Project" fades in above the name, its letters closing up.
 // 3. As the last letter lands the title glitches once and the headline, text and buttons rise in. Then each letter
 //    of the name and its initial in the full form glow together, one pair after another, and fade back together.
-//    The sweep comes back when the pointer moves over the name.
+//    The sweep and the glitch then loop; the sweep also restarts at once when the pointer moves over the name.
 (function () {
   var root = document.documentElement;
   if (!root.classList.contains('intro')) return;
@@ -76,15 +76,19 @@
   }, FLY);
 
   // one pair after another: a letter of the name and its initial glow together, then fade back together
-  var sweeping = false;
+  var sweeping = false, again = 0, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function sweep() {
     if (sweeping) return;
+    clearTimeout(again);
     sweeping = true;
     letters.forEach(function (l, i) {
       at(function () { l.classList.add('lit'); initials[i].classList.add('lit'); }, i * 220);
       at(function () { l.classList.remove('lit'); initials[i].classList.remove('lit'); }, i * 220 + 520);
     });
-    at(function () { sweeping = false; }, letters.length * 220 + 1400);
+    at(function () {
+      sweeping = false;
+      if (!still) again = setTimeout(sweep, 1800);                // loop, with a pause between sweeps
+    }, letters.length * 220 + 1400);
   }
 
   // Done: the glitch starts with a burst, the copy below rises in, then the first sweep.

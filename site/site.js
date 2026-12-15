@@ -63,3 +63,21 @@
     io.observe(v);
   });
 })();
+
+// Home page: the hero title is the name, so at the top the header shows only the logo's mark, the drone. When the title
+// has scrolled away the drone flies out and the letters snap in behind it (all CSS: see .lg-* in 02-base.css);
+// scrolling back reverses it. data-fly says which way for the length of the flight.
+(function () {
+  var bar = document.querySelector('.top'), title = document.querySelector('.hx-title'), timer = 0;
+  if (!bar || !title || !('IntersectionObserver' in window)) return bar && bar.classList.remove('hero-top');
+  var root = bar, h = bar.offsetHeight || 56;     // the state lives on the header, so changing it restyles only the logo
+  new IntersectionObserver(function (entries) {
+    var e = entries[entries.length - 1];
+    var top = e.isIntersecting || e.boundingClientRect.top >= 0;
+    if (top === root.classList.contains('hero-top')) return;
+    root.classList.toggle('hero-top', top);
+    root.dataset.fly = top ? 'back' : 'out';
+    clearTimeout(timer);
+    timer = setTimeout(function () { delete root.dataset.fly; }, 1300);
+  }, { rootMargin: '-' + h + 'px 0px 0px 0px' }).observe(title);
+})();

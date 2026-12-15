@@ -1,8 +1,8 @@
 /* motion, only for visitors who have not asked for less */
 @media (prefers-reduced-motion: no-preference) {
-  .glitch { animation: gl-main 7s steps(1, end) -6s 1; }
-  .glitch::before { animation: gl-a 7s steps(1, end) -6s 1; }
-  .glitch::after { animation: gl-b 7s steps(1, end) -6s 1; }
+  .glitch { animation: gl-main 7s steps(1, end) -6s infinite; }
+  .glitch::before { animation: gl-a 7s steps(1, end) -6s infinite; }
+  .glitch::after { animation: gl-b 7s steps(1, end) -6s infinite; }
   .hx-readout .nogps dd::after, .rec { animation: hx-blink 1.1s steps(2, end) infinite; }
   .ticker-track { animation: ticker 48s linear infinite; }
   .ticker:hover .ticker-track { animation-play-state: paused; }

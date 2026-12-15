@@ -42,10 +42,36 @@ p { margin: 0; }
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
 
 /* header */
-.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); }
+/* the blurred bar is a layer of its own behind the content, so the logo moving in front of it does not make the blur redo itself */
+.top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); }
 .top .wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; min-height: 56px; padding-block: 8px; }
 .brand { margin-right: auto; display: flex; align-items: center; gap: 10px; font: 700 15px var(--mono); letter-spacing: 0.14em; color: var(--text); text-decoration: none; }
-.brand .logo { display: block; height: 35px; width: auto; fill: currentColor; }
+.brand .logo { display: block; position: relative; height: 35px; aspect-ratio: 799 / 185.2; fill: currentColor; }
+/* On the home page the hero title is the name, so at the top the header shows only the mark, the drone (the O).
+   Once the title has scrolled away (site.js drops .hero-top) the drone takes off, rolls and flies right along a flight line;
+   each letter snaps in behind it as it passes and the last R as it lands. Scrolling back up reverses it: the letters
+   cut out one by one and the drone rolls back home. In the logo's box the O spans 500 to 685.2 of 799 units. */
+/* Each piece is its own full-size layer, so it is moved and faded by the compositor, off the main thread, and stays
+   smooth while the page is busy. Only transform and opacity change; nothing repaints. */
+.logo svg, .lg-o, .lg-trail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.lg-l { transform-origin: var(--ox) 50%; will-change: transform, opacity;
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i) * 190ms + 100ms); }
+.lg-o { will-change: transform; transition: transform 0.9s cubic-bezier(.5, 0, .2, 1); }
+.lg-spin { transform-origin: 74.2% 50%; }
+.lg-trail { inset: auto; left: 0; top: 84.6%; width: 62.58%; height: 1.6%; min-height: 2px; background: var(--accent); opacity: 0; transform-origin: 0 50%; will-change: transform, opacity; }
+.hero-top .lg-o { transform: translateX(-62.58%); }
+.hero-top .lg-l { opacity: 0; transform: translateX(-5%) skewX(-20deg);
+  transition-duration: 0.2s; transition-delay: calc((4 - var(--i)) * 60ms); }
+[data-fly="out"] .lg-spin { animation: lg-roll 0.9s cubic-bezier(.5, 0, .2, 1); }
+[data-fly="back"] .lg-spin { animation: lg-roll-back 0.9s cubic-bezier(.5, 0, .2, 1); }
+[data-fly="out"] .lg-trail { animation: lg-trail 1.1s cubic-bezier(.5, 0, .2, 1); }
+[data-fly="back"] .lg-trail { animation: lg-trail-back 0.9s cubic-bezier(.5, 0, .2, 1); }
+@keyframes lg-roll { 0% { transform: rotate(0) scale(1); } 45% { transform: rotate(200deg) scale(1.3); } 100% { transform: rotate(360deg) scale(1); } }
+@keyframes lg-roll-back { 0% { transform: rotate(0) scale(1); } 45% { transform: rotate(-200deg) scale(1.3); } 100% { transform: rotate(-360deg) scale(1); } }
+@keyframes lg-trail { 0% { transform: scaleX(0); opacity: 0.9; } 60% { opacity: 0.9; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes lg-trail-back { 0% { transform: scaleX(1); opacity: 0.9; } 100% { transform: scaleX(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lg-l, .lg-o { transition: none; } [data-fly] .lg-spin, [data-fly] .lg-trail { animation: none; } }
 .top nav { order: 2; display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
 .top nav a { color: var(--muted); text-decoration: none; }
 .top nav a:hover { color: var(--accent); }
@@ -537,9 +563,9 @@ main > section.pr { padding: 96px 0; }
 }
 /* motion, only for visitors who have not asked for less */
 @media (prefers-reduced-motion: no-preference) {
-  .glitch { animation: gl-main 7s steps(1, end) -6s 1; }
-  .glitch::before { animation: gl-a 7s steps(1, end) -6s 1; }
-  .glitch::after { animation: gl-b 7s steps(1, end) -6s 1; }
+  .glitch { animation: gl-main 7s steps(1, end) -6s infinite; }
+  .glitch::before { animation: gl-a 7s steps(1, end) -6s infinite; }
+  .glitch::after { animation: gl-b 7s steps(1, end) -6s infinite; }
   .hx-readout .nogps dd::after, .rec { animation: hx-blink 1.1s steps(2, end) infinite; }
   .ticker-track { animation: ticker 48s linear infinite; }
   .ticker:hover .ticker-track { animation-play-state: paused; }
