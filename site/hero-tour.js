@@ -45,20 +45,28 @@
 
   // Where the model is seen from: [degrees round from the front, degrees above level]. REST is the view beside the text;
   // each step names its own (data-turn, data-tilt in partials/hero_steps.html), reached at the middle of the step. The
-  // view follows a smooth curve through these, so it never stops or jerks. Turns that all go one way look best.
-  var REST = [43, 24, 1];
+  // view follows a smooth curve through these, so it never stops or jerks. It lingers at each, while the caption is read,
+  // and does most of its turning while one part fades into the next: DWELL is how strongly (0: an even pace; below 1,
+  // or it would stop). A step can set its own (data-linger). Turns that all go
+  // one way look best (over 360 is fine); where a value turns back it eases to rest there, not past.
+  var REST = [43, 24, 1], DWELL = 0.65;
   var angle = function (li) { return [+li.dataset.turn, +li.dataset.tilt, +(li.dataset.zoom || 1)]; };   // data-zoom: nearer
-  var keys = [{ x: -1, v: REST }].concat(steps.map(function (li, i) { return { x: i + 0.5, v: angle(li) }; }));
-  keys.push({ x: n, v: keys[n].v });                                     // the last view is held to the end
+  var linger = function (li) { return li.dataset.linger ? +li.dataset.linger : DWELL; };
+  var keys = [{ x: -1, v: REST, linger: DWELL }].concat(steps.map(function (li, i) { return { x: i + 0.5, v: angle(li), linger: linger(li) }; }));
+  keys.push({ x: n, v: keys[n].v, linger: keys[n].linger });             // the last view is held to the end
   keys.forEach(function (key, i) {                                        // the slope of the curve at each key
     var a = keys[i - 1] || key, b = keys[i + 1] || key;
-    key.d = [0, 1, 2].map(function (j) { return (b.v[j] - a.v[j]) / (b.x - a.x); });
+    key.d = [0, 1, 2].map(function (j) {                                  // level at the ends and where it turns back
+      return (key.v[j] - a.v[j]) * (b.v[j] - key.v[j]) <= 0 ? 0 : (b.v[j] - a.v[j]) / (b.x - a.x);
+    });
   });
-  keys[n].d = keys[n + 1].d = [0, 0, 0];                                     // it settles there, without overshooting
   var path = function (x) {                                               // cubic Hermite between the two nearest keys
     var i = 0;
     while (i < keys.length - 2 && x > keys[i + 1].x) i++;
-    var a = keys[i], b = keys[i + 1], h = b.x - a.x, s = clamp01((x - a.x) / h), s2 = s * s, s3 = s2 * s;
+    var a = keys[i], b = keys[i + 1], h = b.x - a.x, s = clamp01((x - a.x) / h);
+    // the pace at each end is 1 less that key's linger: slow near a key that lingers, quicker between
+    s -= ((a.linger + b.linger) / 4 * Math.sin(2 * Math.PI * s) + (a.linger - b.linger) / 2 * Math.sin(Math.PI * s)) / Math.PI;
+    var s2 = s * s, s3 = s2 * s;
     return [0, 1, 2].map(function (j) {
       return (2 * s3 - 3 * s2 + 1) * a.v[j] + (s3 - 2 * s2 + s) * h * a.d[j] + (3 * s2 - 2 * s3) * b.v[j] + (s3 - s2) * h * b.d[j];
     });
