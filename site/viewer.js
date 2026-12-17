@@ -25,9 +25,10 @@ const GROUPS = [
   { id: 'fc', short: 'Pixracer Pro', chip: 'Flight controller', name: 'Pixracer Pro flight controller', order: 2, off: [0, 0.1, 0], side: 'r',
     test: n => n.startsWith('PixracerPro'),
     note: 'mRo Pixracer Pro running PX4, mounted under the top plate in the middle of the frame, between the plates, from mRo’s CAD model. Its IMU, barometer and magnetometer are the flight controller’s own sensors. Placed by hand: the Onshape assembly does not have it yet.' },
-  { id: 'herelink', short: 'Herelink air unit', chip: 'Radio link', name: 'Herelink air unit', order: 2, off: [0, 0.14, 0], side: 'l',
-    test: n => n.startsWith('HerelinkAirUnit'),
-    note: 'Herelink 1.1 air unit, the radio link for control, telemetry and video, in front of the flight controller between the plates, from its case CAD model. Placed by hand: the Onshape assembly does not have it yet.' },
+  // Herelink air unit: hidden for now (a part with no group is not drawn). Uncomment to show it again.
+  // { id: 'herelink', short: 'Herelink air unit', chip: 'Radio link', name: 'Herelink air unit', order: 2, off: [0, 0.14, 0], side: 'l',
+  //   test: n => n.startsWith('HerelinkAirUnit'),
+  //   note: 'Herelink 1.1 air unit, the radio link for control, telemetry and video, in front of the flight controller between the plates, from its case CAD model. Placed by hand: the Onshape assembly does not have it yet.' },
   { id: 'zed', short: 'ZED Mini', chip: 'Stereo camera', name: 'ZED Mini', order: 0, off: [0, -0.005, -0.14],
     test: n => n.includes('ZEDMSTEP'),
     note: 'Stereo camera on the front, 125 mm wide with a 63 mm baseline. Gives visual-inertial odometry and depth over USB 3.' },
