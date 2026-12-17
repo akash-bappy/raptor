@@ -70,13 +70,15 @@ def temp_page(body):
 
 
 def render_hero(chrome, base, tmp):
+    # The page drops createImageBitmap so that three.js decodes the model's textures through <img>: Chrome's virtual time
+    # does not wait for an ImageBitmap, and the shot would be taken before the model is up.
     viewer = re.search(r'<div id="model-viewer".*?\n</div>\n',
                        (SITE / "src/partials/viewer.html").read_text(), re.S).group(0)
     page = temp_page(f"""<!DOCTYPE html><html data-theme="dark"><head><meta charset="utf-8">
 <link rel="stylesheet" href="style.css"><style>html,body{{background:transparent!important;margin:0}} .mv{{margin:0}}
 .mv-ui,.mv-labels,.mv-tip,.mv-status,.mv-poster{{display:none!important}}
 .mv-stage{{width:100vw;height:100vh;aspect-ratio:auto;border:0;border-radius:0;background:transparent!important}}</style>
-</head><body>{viewer}<script type="importmap">{{"imports":{{"three":"./vendor/three.module.min.js"}}}}</script>
+</head><body>{viewer}<script>window.createImageBitmap = undefined</script><script type="importmap">{{"imports":{{"three":"./vendor/three.module.min.js"}}}}</script>
 <script type="module" src="viewer.js"></script></body></html>""")
     try:
         shot = tmp / "hero.png"

@@ -21,10 +21,10 @@ const GROUPS = [
     note: 'The airframe as one piece: the bottom plate with the four duct rings (inner radius 68.6 mm), two hex-lattice side walls 40 mm tall, and the top plate over the ducts, about 353 × 295 mm, that carries the motor mounts. Underneath, a long mounting plate that the electronics bolt to, and four U-shaped legs. Everything else hangs from or sits on it. This CAD export carries the older 9.7 cm legs; the twin draws 14 cm legs over it.' },
   { id: 'compute', short: 'Jetson Orin NX', chip: 'Companion computer', name: 'Jetson Orin NX and connectors', order: 2, off: [0, -0.17, -0.01], side: 'l',
     test: n => /ORIN_NX|P3636|^HXB_|^WAIK_|MUB04HA0|HHF14A0002SAN|ADMI2E|^FIT_|^DZ$|^LED\d|^DY_|DIANYUAN|^M3X6|^MANIFOLD_SOLID/.test(n),
-    note: 'The companion computer, as CAD envelopes: module, heat sink and carrier, with its USB and board connectors, a pin header row, LEDs, a power module and M3 screws from the vendors’ CAD models. It hangs under the frame. Runs the ZED stack, MAVROS and the mission code.' },
+    note: 'Jetson Orin NX on Seeed’s A603 carrier, with its heat sink and fan. The connectors are from the CAD; the board’s print, its smaller parts and the finned heat sink are drawn from the maker’s photos and drawings. It hangs under the frame. Runs the ZED stack, MAVROS and the mission code.' },
   { id: 'fc', short: 'Pixracer Pro', chip: 'Flight controller', name: 'Pixracer Pro flight controller', order: 2, off: [0, 0.1, 0], side: 'r',
     test: n => n.startsWith('PixracerPro'),
-    note: 'mRo Pixracer Pro running PX4, mounted under the top plate in the middle of the frame, between the plates, from mRo’s CAD model. Its IMU, barometer and magnetometer are the flight controller’s own sensors. Placed by hand: the Onshape assembly does not have it yet.' },
+    note: 'mRo Pixracer Pro running PX4, standing on the bottom plate in the middle of the frame, between the plates, from mRo’s CAD model, finished as the real board. Its IMU, barometer and magnetometer are the flight controller’s own sensors. Placed by hand: the Onshape assembly does not have it yet.' },
   // Herelink air unit: hidden for now (a part with no group is not drawn). Uncomment to show it again.
   // { id: 'herelink', short: 'Herelink air unit', chip: 'Radio link', name: 'Herelink air unit', order: 2, off: [0, 0.14, 0], side: 'l',
   //   test: n => n.startsWith('HerelinkAirUnit'),
@@ -34,7 +34,7 @@ const GROUPS = [
     note: 'Stereo camera on the front, 125 mm wide with a 63 mm baseline. Gives visual-inertial odometry and depth over USB 3.' },
   { id: 'siyi', short: 'SIYI A8 Mini', chip: 'Gimbal camera', name: 'SIYI A8 Mini gimbal', order: 1, off: [0, -0.09, -0.06], side: 'r',
     test: n => n.includes('CameraMainMount'),
-    note: 'SIYI A8 Mini gimbal camera on its damped mount, under the front of the frame behind the ZED Mini. Drawn from the Camera Main Mount v3 model, in its finishes: anodised aluminium, a glass lens window and steel. The Onshape assembly marks it hidden and the twin leaves it out.' },
+    note: 'SIYI A8 Mini gimbal camera on its damped mount, under the front of the frame behind the ZED Mini. Drawn from SIYI’s own model, finished as in their product photos: black anodised aluminium, rubber dampers and a glass lens. The Onshape assembly marks it hidden and the twin leaves it out.' },
   { id: 'down', short: 'LW20/C · PMW3901', tags: [{ short: 'LW20/C', test: n => n.includes('LightwareLW20') }, { short: 'PMW3901' }], chip: 'Rangefinder and optical flow', name: 'LW20/C rangefinder and PMW3901 optical flow', order: 0, off: [0, -0.07, 0.12],
     test: n => n.includes('LightwareLW20') || (/^tn__Part[2-8]_f5$|^tn__Part1_1_h7$/.test(n) && n !== 'tn__Part2_1_h7'),
     note: 'The two downward sensors at the rear. The Lightware LW20/C, 5 cm to 100 m, in its silver aluminium housing with two lenses (LightWare’s own model), gives height above the floor for the EKF. The Holybro PMW3901 flow sensor beside it gives horizontal velocity over a textured floor.' },
@@ -44,7 +44,7 @@ const GROUPS = [
 // Parts that match nothing keep their CAD colour.
 const PRINT = { color: 0x232427, roughness: 0.78 };                  // matte black PLA/PETG
 const PLASTIC = { color: 0x161618, roughness: 0.5 };                // moulded connector bodies, sensor housings
-// Component models. The ZED Mini (Stereolabs'), the LW20/C (LightWare's), the SIYI mount, the Pixracer Pro and the
+// Component models. The ZED Mini (Stereolabs'), the LW20/C (LightWare's), the A8 Mini (SIYI's), the Pixracer Pro and the
 // Herelink air unit come from detailed models (tools/export_site_model.py --vendor) in their own colours; 'maker' keeps them. Component shells
 // are silver so they stand apart from the black frame; lenses stay glass.
 const SILVER = { color: 0xc7c9cc, roughness: 0.35, metalness: 0.6 };   // part diffuse, so it reads silver from any side
@@ -52,15 +52,9 @@ const FINISHES = [
   [n => n === 'Component2', 'carbon'],
   [n => n.includes('bottomframe') || n === 'left' || n === 'right' || n.includes('MountingV3')
     || /^tn__Part1_(f5|[1234]_h7)$/.test(n) || n === 'tn__Part2_1_h7', PRINT],
-  [n => /^WAIK_/.test(n), { color: 0x1d5236, roughness: 0.42, clearcoat: 0.4 }],   // carrier board, green solder mask
-  [n => /P3636/.test(n), { color: 0x14211a, roughness: 0.45, clearcoat: 0.3 }],    // Orin NX module
-  [n => /^ORIN_NX/.test(n), SILVER],                                              // heat sink and fan
-  [n => /MUB04HA0|ADMI2E/.test(n), { color: 0xc8cbd0, roughness: 0.28, metalness: 1 }], // USB and HDMI shells
-  [n => /^M3X6/.test(n), { color: 0xa4a7ab, roughness: 0.32, metalness: 1 }],     // steel screws
-  [n => /^LED\d/.test(n), { color: 0xd9fbe6, roughness: 0.15, transmission: 0.4 }],
-  [n => /^HXB_|HHF14A0002SAN|^FIT_|^MANIFOLD_SOLID|^DY_|DIANYUAN|^DZ$/.test(n), PLASTIC],
-  [n => n.includes('ZEDMSTEP'), 'exact'],                                        // Stereolabs' own materials
-  [n => /LightwareLW20|CameraMainMount|^PixracerPro|^HerelinkAirUnit/.test(n), 'maker'],
+  [n => /ZEDMSTEP|CameraMainMount|^PixracerPro/.test(n), 'exact'],                            // materials set by the export script
+  [n => /ORIN_NX|P3636|^HXB_|^WAIK_|MUB04HA0|HHF14A0002SAN|ADMI2E|^FIT_|^DZ$|^LED\d|^DY_|DIANYUAN|^M3X6|^MANIFOLD_SOLID/.test(n), 'exact'],   // the Jetson, too
+  [n => /LightwareLW20|^HerelinkAirUnit/.test(n), 'maker'],
   [n => /^tn__Part[23]_f5$/.test(n), { color: 0x141516, roughness: 0.45, clearcoat: 0.3 }],           // flow board, sensor
   [n => /^tn__Part[45]_f5$/.test(n), { color: 0xb08d57, roughness: 0.35, metalness: 1 }],              // brass standoffs
 ];
@@ -85,9 +79,10 @@ let carbonMap = null;
 function finish(name, cad, geo) {
   const f = (FINISHES.find(([t]) => t(name)) || [])[1];
   const base = { side: THREE.DoubleSide, roughness: 0.6, metalness: 0.05 };
-  if (f === 'exact') return new THREE.MeshPhysicalMaterial({ ...base, color: cad.color, roughness: cad.roughness, metalness: cad.metalness });
+  if (f === 'exact') return new THREE.MeshPhysicalMaterial({ ...base, color: cad.color, map: cad.map, roughness: cad.roughness,
+    metalness: cad.metalness, userData: { real: true } });     // 'real' parts carry no CAD edge lines unless ghosted
   if (f === 'maker') {             // the maker's colour; on the sensors, glass for blue lenses and steel for grey screws
-    const c = cad.color, hsl = c.getHSL({}), sensor = /LightwareLW20|CameraMainMount|HerelinkAirUnit/.test(name);
+    const c = cad.color, hsl = c.getHSL({}), sensor = /LightwareLW20|HerelinkAirUnit/.test(name);
     if (sensor && c.b > c.r + 0.2) return new THREE.MeshPhysicalMaterial({ ...base, color: c, roughness: 0.05, metalness: 0.3, clearcoat: 1 });
     if (sensor && hsl.s < 0.1 && hsl.l > 0.2) return new THREE.MeshPhysicalMaterial({ ...base, ...SILVER, color: c });
     return new THREE.MeshPhysicalMaterial({ ...base, color: c, roughness: 0.45, metalness: 0.3 });
@@ -277,24 +272,65 @@ function updateTraces() {
 // focus moves straight from focusFrom to focusTo as focusT runs from 0 to 1; null stands for the whole drone.
 const mountLit = new THREE.Color(0xaab0b9);            // the printed mount's colour while the frame is in focus
 const GHOST = 0.03;                                   // how solid the other groups stay (0.03: 97% clear)
-function applyFocus() {
-  const e = focusT, whole = (focusFrom ? 0 : 1 - e) + (focusTo ? 0 : e);   // how much of the view is the whole drone
+
+// Each mesh has two materials: its finish and a see-through copy. The copy is swapped in, rather than the finish turned
+// transparent and back, so nothing about a material changes while the model is on screen.
+function setLook(mesh, ghost, opacity) {
+  mesh.material = mesh.userData[ghost ? 'ghost' : 'solid'];
+  if (ghost) mesh.material.opacity = opacity;
+}
+
+// The model with one group in focus, or whole for null.
+function showFocus(focus) {
   for (const g of groups) {
-    const a = !focusFrom || g === focusFrom ? 1 : GHOST, b = !focusTo || g === focusTo ? 1 : GHOST;
-    const solidity = a + (b - a) * e;
-    // Outlines fade with the focus instead of switching, so nothing pops: accent on the part in focus, faint on the rest.
-    const mine = (g === focusFrom ? 1 - e : 0) + (g === focusTo ? e : 0);
-    g.outline ||= new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
-    g.outline.color.copy(edgeMat.color).lerp(accent, g.bare ? 0 : mine);
-    g.outline.opacity = edgeMat.opacity * (whole + Math.max(0, 1 - whole - mine) * 0.25) + mine * (g.bare ? 0.32 : 0.28);
+    const ghost = !!focus && g !== focus, line = ghost ? edgeDim : focus && g.bare ? edgeBold : edgeMat;
+    // Green outline on the part in focus, off for now. To show it again: line = g === focus && !g.bare ? edgeHot : ...
     for (const m of g.meshes) {
-      m.material.transparent = solidity < 0.999;
-      m.material.opacity = solidity;
-      m.material.depthWrite = solidity > 0.35;
-      if (m.userData.edges) m.userData.edges.material = g.outline;
-      if (m.userData.mount) m.material.color.set(PRINT.color).lerp(mountLit, mine);
+      setLook(m, ghost, GHOST);
+      if (m.userData.edges) {
+        m.userData.edges.material = line;
+        m.userData.edges.visible = ghost || !m.material.userData.real;
+      }
+      if (m.userData.mount) m.material.color.copy(g === focus ? mountLit : mountBase);
     }
   }
+}
+const mountBase = new THREE.Color(PRINT.color);
+
+// Between two parts the tour cross-fades two finished pictures: the model focused on the one and on the other. Fading
+// each mesh on its own looked wrong part way, with insides showing through shells and parts popping in and out.
+let fadeFrom = null;                                   // a copy of the first picture, at the size of the canvas
+const bufferSize = new THREE.Vector2();
+const fadeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { map: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = texture2D(map, vUv); }',
+  depthTest: false, depthWrite: false, transparent: true,
+  blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
+}));
+fadeQuad.frustumCulled = false;
+
+function draw() {
+  if (!focusFrom && !focusTo && !tour) return renderer.render(scene, camera);      // paint() has set the materials
+  const mix = focusFrom === focusTo ? 1 : focusT;
+  if (mix <= 0 || mix >= 1) {                           // holding on one view: a single picture
+    showFocus(mix >= 1 ? focusTo : focusFrom);
+    return renderer.render(scene, camera);
+  }
+  renderer.getDrawingBufferSize(bufferSize);
+  if (!fadeFrom || fadeFrom.image.width !== bufferSize.x || fadeFrom.image.height !== bufferSize.y) {
+    fadeFrom?.dispose();
+    fadeFrom = fadeQuad.material.uniforms.map.value = new THREE.FramebufferTexture(bufferSize.x, bufferSize.y);
+  }
+  showFocus(focusFrom);
+  renderer.render(scene, camera);
+  renderer.copyFramebufferToTexture(fadeFrom);
+  showFocus(focusTo);
+  renderer.render(scene, camera);
+  fadeQuad.material.blendAlpha = 1 - mix;               // the first picture over the second, fading away
+  renderer.autoClear = false;
+  renderer.render(fadeQuad, camera);
+  renderer.autoClear = true;
 }
 const sphere = new THREE.Sphere();
 
@@ -398,6 +434,8 @@ const accent = new THREE.Color();
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 });
 const edgeGhost = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false });
 const edgeHot = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.95 });
+const edgeDim = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });      // tour: out of focus
+const edgeBold = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.32 });         // tour: the frame in focus
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 function paint() {
   accent.set(css('--accent') || '#0f766e');
@@ -406,6 +444,9 @@ function paint() {
   edgeMat.color.set(dark ? 0xffffff : 0x000000);          // the parts are mostly black: light edges on a dark page
   edgeMat.opacity = dark ? 0.14 : 0.32;
   edgeHot.color.copy(accent);
+  edgeDim.color.copy(edgeMat.color);
+  edgeDim.opacity = edgeMat.opacity * 0.25;
+  edgeBold.color.copy(edgeMat.color);
   traceMat.color.copy(accent);
   traceMat.opacity = selGroup ? 0.25 : 0.6;
   shadowBase = dark ? 0.55 : 0.22;
@@ -413,14 +454,17 @@ function paint() {
   for (const g of groups) {
     const sel = g === selGroup, hot = sel || g === hoverGroup, ghost = !!selGroup && !hot;
     for (const m of g.meshes) {
-      const mat = m.material;
-      mat.emissive.copy(accent);
-      mat.emissiveIntensity = sel ? 0.22 : hot ? 0.45 : 0;
-      mat.transparent = ghost;
-      mat.opacity = ghost ? 0.06 : 1;
-      mat.depthWrite = !ghost;
+      const mat = m.userData.solid;
+      // Green tint on the picked or hovered part, off for now.
+      // mat.emissive.copy(accent);
+      // mat.emissiveIntensity = sel ? 0.22 : hot ? 0.45 : 0;
+      setLook(m, ghost, 0.06);
       m.castShadow = !ghost;
-      if (m.userData.edges) m.userData.edges.material = hot ? edgeHot : ghost ? edgeGhost : edgeMat;
+      // Green outline on the picked or hovered part, off for now:  hot ? edgeHot : ghost ? edgeGhost : edgeMat
+      if (m.userData.edges) {
+        m.userData.edges.material = ghost ? edgeGhost : edgeMat;
+        m.userData.edges.visible = !mat.userData.real || ghost;
+      }
     }
     for (const t of g.marks || []) { t.label.classList.toggle('on', hot); t.leader.classList.toggle('on', hot); }
   }
@@ -429,7 +473,6 @@ function paint() {
     b.classList.toggle('hover', g === hoverGroup);
     b.setAttribute('aria-pressed', String(g === selGroup));
   });
-  if (focusFrom || focusTo) applyFocus();
   invalidate();
 }
 new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -606,7 +649,7 @@ function frame(now) {
     if (updateRig(dt, now)) again = true;
   }
   if (controls.update() || controls.autoRotate) again = true;
-  renderer.render(scene, camera);
+  draw();
   if (loaded) updateLabels();
   if (again) invalidate(); else lastT = 0;
 }
@@ -691,7 +734,9 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
       // Crisp CAD edges, smooth curves. toCreasedNormals joins points within 0.01 units, so it is given millimetres:
       // in the model's metres it would join everything within 1 cm, which is wrong and takes many seconds.
       o.geometry = toCreasedNormals(o.geometry.clone().scale(1000, 1000, 1000), Math.PI / 6).scale(0.001, 0.001, 0.001);
-      o.material = finish(node.name, o.material, o.geometry);
+      o.material = o.userData.solid = finish(node.name, o.material, o.geometry);
+      // forceSinglePass: three.js would otherwise draw a see-through two-sided mesh twice, rebuilding it each time
+      o.userData.ghost = Object.assign(o.material.clone(), { transparent: true, depthWrite: false, forceSinglePass: true });
       o.castShadow = true;
       o.userData.group = g;
       o.userData.mount = node.name.includes('MountingV3');        // the 3D-printed mount, shown lighter when the frame is in focus
@@ -726,7 +771,7 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
       const find = id => groups.find(x => x.id === id) || null, a = find(fromId), b = find(toId), f = a === b ? 1 : clamp01(t);
       if (a === focusFrom && b === focusTo && f === focusT) return;
       focusFrom = a; focusTo = b; focusT = f;
-      applyFocus(); invalidate();
+      invalidate();
     },
     frame(k) { if (k !== frameK) { frameK = k; invalidate(); } },          // above 1, the model is drawn smaller
     view(turn, tilt) { if (turn !== turnDeg || tilt !== tiltDeg) { turnDeg = turn; tiltDeg = tilt; invalidate(); } },
