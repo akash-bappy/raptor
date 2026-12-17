@@ -14,7 +14,9 @@ so check them after a re-export.
 part in SWAP is replaced by the maker's model, fitted to where the assembly has it; each part in ADD, which the
 Onshape assembly does not have, is placed on the frame. Either way it comes in one node per body, in the maker's
 colours. Bodies denser than DENSE triangles are thinned with fast_simplification, if it is installed.
-    site/model/components   ZED Mini, SIYI Camera (the Camera Main Mount v3 with the A8 Mini), Pixracer Pro, Herelink
+    ZED_M.usdc              Stereolabs' ZED Mini, MIT licensed (site/model/ZED_M.LICENSE.txt): 14 MB, so not kept here.
+                            exts/sl.sensor.camera/data/usd in https://github.com/stereolabs/zed-isaac-sim
+    site/model/components   SIYI Camera (the Camera Main Mount v3 with the A8 Mini), Pixracer Pro, Herelink
     LW20_housing.step       LightWare LW20/C housing assembly, "3D CAD files: LW20/C housing assembly" on
                             https://irlock.com/products/lw20-c-100-m-serial-i2c (LW20_housing.zip)
 """
@@ -35,7 +37,7 @@ args = ap.parse_args()
 
 SWAP = {                                   # part name substring -> the maker's model of that part
     "LightwareLW20": "LW20_housing.step",
-    "ZEDMSTEP": "ZED Mini.step",
+    "ZEDMSTEP": "ZED_M.usdc",
     "CameraMainMountv3": "SIYI Camera.step",
 }
 # Parts the Onshape assembly lacks: node name, file, rotation from the file's axes to glTF, centre (x, z) in mm, the
@@ -50,14 +52,20 @@ ADD = [
 # Bodies to leave out, by file: cascadio names unnamed sub-assemblies "=>[...]"; in LW20_housing.step that is the
 # circuit board sealed inside the housing, which nobody can see.
 INSIDE = {"LW20_housing": "=>"}
+# USD meshes to leave out: the board inside the ZED Mini, and its see-through glass, which the viewer would draw solid
+# over the lenses.
+USD_SKIP = ["interior_board", "glass", "Lens_Glass"]
+# Triangles to keep in USD meshes that need more than DENSE. The ZED Mini's body is a thin shell that tears with less.
+USD_DENSE = {"case": 60000}
 # Component shells are drawn silver, so they stand apart from the black frame: by body name, and only where the body's
 # own colour is neutral, so blue lens windows and trim keep theirs. The LW20/C housing really is silver aluminium
 # (LightWare's model has it black); the others are a choice for the drawing.
 SILVER = (0.78, 0.79, 0.8)
 SHELLS = ["SF22 Body", "LW20 Lid", "SIYI A8 - Part-1", "Camera v2", "Herelink Airunit 1.1 Case"]
-# The ZED Mini model is one body: its two lens barrels, the discs on its front face, are cut out as their own node.
-LENS_DEPTH = {"ZEDMSTEP": 0.0165}           # how far the barrels stand out from the body, in metres
 DENSE = 12000
+# Files kept at full detail, in the converter's colours as they are (already linear). Thinning tears the Pixracer's
+# board, one body with its pads and holes, into shards.
+AS_IS = ["PixracerPRO"]
 asset = os.path.join(args.bisg, "docker/sim/assets/vehicles/raptor")
 hidden = json.load(open(os.path.join(asset, "cad/onshape_hidden.json")))["exclude"]
 SHOW = ["CameraMainMountv3"]  # hidden in Onshape, drawn anyway: the SIYI A8 Mini gimbal camera on its mount
@@ -73,8 +81,37 @@ def find(fname):
     return None
 
 
+def usd_bodies(path):
+    """A USD model as maker_bodies gives one, with each colour followed by the material's metalness and roughness."""
+    stage, cache, bodies = Usd.Stage.Open(path), UsdGeom.XformCache(), []
+    for q in Usd.PrimRange(stage.GetPseudoRoot(), Usd.TraverseInstanceProxies()):
+        if not q.IsA(UsdGeom.Mesh) or q.GetName() in USD_SKIP:
+            continue
+        m = UsdGeom.Mesh(q)
+        w = np.array(cache.GetLocalToWorldTransform(q)).T
+        pts = np.array(m.GetPointsAttr().Get(), float) @ w[:3, :3].T + w[:3, 3]
+        idx, i, tris = np.array(m.GetFaceVertexIndicesAttr().Get()), 0, []
+        for c in m.GetFaceVertexCountsAttr().Get():
+            tris += [(idx[i], idx[i + k], idx[i + k + 1]) for k in range(1, c - 1)]
+            i += c
+        b = trimesh.Trimesh(pts * UsdGeom.GetStageMetersPerUnit(stage), tris)    # merges vertices, so it thins cleanly
+        keep = USD_DENSE.get(q.GetName(), DENSE)
+        if len(b.faces) > keep:
+            b.merge_vertices(digits_vertex=4)                   # weld the seams to 0.1 mm, or thinning opens them
+            b.update_faces(b.nondegenerate_faces() & b.unique_faces())
+            b = b.simplify_quadric_decimation(face_count=keep, aggression=2)
+        mat = UsdShade.MaterialBindingAPI(q).ComputeBoundMaterial()[0]
+        sh = next(s for s in map(UsdShade.Shader, Usd.PrimRange(mat.GetPrim())) if s and s.GetInput("diffuse_color_constant"))
+        bodies.append((b, np.array([*sh.GetInput("diffuse_color_constant").Get(),                  # already linear
+                                    sh.GetInput("metallic_constant").Get(),
+                                    sh.GetInput("reflection_roughness_constant").Get()])))
+    return bodies
+
+
 def maker_bodies(path):
     """A maker's model as a list of (mesh in metres, linear colour), one per visible body."""
+    if path.endswith((".usd", ".usdc", ".usda")):
+        return usd_bodies(path)
     inside = next((v for k, v in INSIDE.items() if k in os.path.basename(path)), None)
     glb = path
     if not path.endswith(".glb"):
@@ -83,13 +120,14 @@ def maker_bodies(path):
         glb = os.path.join(tempfile.mkdtemp(), "vendor.glb")
         cascadio.step_to_glb(path, glb, 0.5, 0.8)       # 0.5 mm chord: plenty at this size
     src, bodies = trimesh.load(glb), []
+    as_is = any(k in os.path.basename(path) for k in AS_IS)
     for node in src.graph.nodes_geometry:
         T, g = src.graph[node]
         b = src.geometry[g].copy()
         b.apply_transform(T)
         if b.extents.max() > 0.25 or (inside and node.startswith(inside)):   # loose wire harnesses, hidden parts
             continue
-        if len(b.faces) > DENSE:
+        if len(b.faces) > DENSE and not as_is:
             try:
                 b = b.simplify_quadric_decimation(face_count=DENSE)
             except Exception:                           # fast_simplification not installed: keep it whole
@@ -98,7 +136,7 @@ def maker_bodies(path):
         c = np.array(mat.baseColorFactor[:3]) / 255 if getattr(mat, "baseColorFactor", None) is not None else np.full(3, 0.75)
         if any(k in node for k in SHELLS) and np.ptp(c) < 0.15:
             c = np.array(SILVER)
-        bodies.append((b, np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)))   # STEP colours are sRGB
+        bodies.append((b, c if as_is else np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)))   # sRGB -> linear
     return bodies
 
 
@@ -125,24 +163,7 @@ def fit(name, bodies, ref):
     rough = sorted((place(R, 500) for R in turns), key=lambda r: r[0])[:3]   # rank them coarsely, refine the best
     gap, t, R = min((place(R, 3000) for _, _, R in rough), key=lambda r: r[0])
     print(f"{name}: maker's model fitted, mean gap {gap * 500:.2f} mm")
-    out = [(f"{name}_{k}", b.vertices @ R.T + t, b.faces, tuple(c)) for k, (b, c) in enumerate(bodies)]
-    depth = next((d for k, d in LENS_DEPTH.items() if k in name), None)
-    return lenses(out, depth) if depth else out
-
-
-def lenses(out, depth):
-    """Cut the lens barrels out of a one-body camera: the discs on its front face (-z) and what lies behind them."""
-    name, v, f, c = out[0]
-    front = v[:, 2].min()
-    disc = v[v[:, 2] < front + 1e-4]
-    mid = (disc[:, 0].min() + disc[:, 0].max()) / 2
-    halves = [disc[side * (disc[:, 0] - mid) > 0][:, :2] for side in (-1, 1)]
-    centres = [h.mean(0) for h in halves]
-    r = max(np.linalg.norm(h - cc, axis=1).max() for h, cc in zip(halves, centres)) + 3e-4
-    # Every corner inside one disc, not just the centroid: the front panel's long triangles reach between the holes.
-    inside = np.any([np.linalg.norm(v[:, :2] - cc, axis=1) < r for cc in centres], axis=0) & (v[:, 2] < front + depth)
-    lens = inside[f].all(1)
-    return [(name, v, f[~lens], c), (name.rsplit("_", 1)[0] + "_lens", v, f[lens], c)] + out[1:]
+    return [(f"{name}_{k}", b.vertices @ R.T + t, b.faces, tuple(c)) for k, (b, c) in enumerate(bodies)]
 
 
 M = np.array([[0, -1, 0], [0, 0, 1], [-1, 0, 0]], float) @ np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], float)
@@ -209,9 +230,10 @@ with np.errstate(all="ignore"):  # numpy 2 on Apple Accelerate prints spurious m
     scene = trimesh.Scene()
     for name, v, t, col in out:
         mesh = trimesh.Trimesh(v, t, process=False)
+        metal, rough = col[3:] or (0.1, 0.55)
         mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
-            name="m_%02x%02x%02x" % tuple(int(c * 255) for c in col), baseColorFactor=[*col, 1],
-            metallicFactor=0.1, roughnessFactor=0.55, doubleSided=True))
+            name="m_%02x%02x%02x" % tuple(int(c * 255) for c in col[:3]), baseColorFactor=[*col[:3], 1],
+            metallicFactor=metal, roughnessFactor=rough, doubleSided=True))
         scene.add_geometry(mesh, node_name=name, geom_name=name)
 os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
 scene.export(args.out)

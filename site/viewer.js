@@ -44,11 +44,10 @@ const GROUPS = [
 // Parts that match nothing keep their CAD colour.
 const PRINT = { color: 0x232427, roughness: 0.78 };                  // matte black PLA/PETG
 const PLASTIC = { color: 0x161618, roughness: 0.5 };                // moulded connector bodies, sensor housings
-// Component models. The LW20/C (LightWare's), the SIYI mount, the Pixracer Pro and the Herelink air unit come from
-// detailed STEP models (tools/export_site_model.py --vendor) in their own colours; 'maker' keeps them. Component shells
+// Component models. The ZED Mini (Stereolabs'), the LW20/C (LightWare's), the SIYI mount, the Pixracer Pro and the
+// Herelink air unit come from detailed models (tools/export_site_model.py --vendor) in their own colours; 'maker' keeps them. Component shells
 // are silver so they stand apart from the black frame; lenses stay glass.
 const SILVER = { color: 0xc7c9cc, roughness: 0.35, metalness: 0.6 };   // part diffuse, so it reads silver from any side
-const LENS = { color: 0x08080a, roughness: 0.04, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 };
 const FINISHES = [
   [n => n === 'Component2', 'carbon'],
   [n => n.includes('bottomframe') || n === 'left' || n === 'right' || n.includes('MountingV3')
@@ -60,8 +59,7 @@ const FINISHES = [
   [n => /^M3X6/.test(n), { color: 0xa4a7ab, roughness: 0.32, metalness: 1 }],     // steel screws
   [n => /^LED\d/.test(n), { color: 0xd9fbe6, roughness: 0.15, transmission: 0.4 }],
   [n => /^HXB_|HHF14A0002SAN|^FIT_|^MANIFOLD_SOLID|^DY_|DIANYUAN|^DZ$/.test(n), PLASTIC],
-  [n => /ZEDMSTEP.*_lens$/.test(n), LENS],
-  [n => n.includes('ZEDMSTEP'), SILVER],
+  [n => n.includes('ZEDMSTEP'), 'exact'],                                        // Stereolabs' own materials
   [n => /LightwareLW20|CameraMainMount|^PixracerPro|^HerelinkAirUnit/.test(n), 'maker'],
   [n => /^tn__Part[23]_f5$/.test(n), { color: 0x141516, roughness: 0.45, clearcoat: 0.3 }],           // flow board, sensor
   [n => /^tn__Part[45]_f5$/.test(n), { color: 0xb08d57, roughness: 0.35, metalness: 1 }],              // brass standoffs
@@ -87,6 +85,7 @@ let carbonMap = null;
 function finish(name, cad, geo) {
   const f = (FINISHES.find(([t]) => t(name)) || [])[1];
   const base = { side: THREE.DoubleSide, roughness: 0.6, metalness: 0.05 };
+  if (f === 'exact') return new THREE.MeshPhysicalMaterial({ ...base, color: cad.color, roughness: cad.roughness, metalness: cad.metalness });
   if (f === 'maker') {             // the maker's colour; on the sensors, glass for blue lenses and steel for grey screws
     const c = cad.color, hsl = c.getHSL({}), sensor = /LightwareLW20|CameraMainMount|HerelinkAirUnit/.test(name);
     if (sensor && c.b > c.r + 0.2) return new THREE.MeshPhysicalMaterial({ ...base, color: c, roughness: 0.05, metalness: 0.3, clearcoat: 1 });
