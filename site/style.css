@@ -476,6 +476,7 @@ main > section.pr { padding: 96px 0; }
 .hx .mv-ready canvas { opacity: 1; }
 .hx .mv-stage { border-color: transparent; background: radial-gradient(60% 55% at 50% 55%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
 .tour-count, .tour-rail, .tour-nav, .hx-peek, .tour-arrows, .hx-start { display: none; }
+.tour-on .tour-bar { display: contents; }          /* phones: the count, the rail and the buttons lay out on their own */
 .tour-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .tour-steps li { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .tour-steps em { display: block; font: 600 11px var(--mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
@@ -541,11 +542,20 @@ main > section.pr { padding: 96px 0; }
     filter: drop-shadow(0 0 3px var(--bg)); }
   .tour-arrows path:first-child { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 1 1; }
   .tour-arrows path + path { fill: var(--accent); }
-  .tour-on .tour-count { position: absolute; left: 50%; bottom: 36px; translate: -50% 0; }
-  .tour-on .tour-rail { position: absolute; left: 50%; bottom: 24px; width: 240px; translate: -50% 0; }
-  .tour-on .tour-nav button { bottom: 24px; }                        /* either side of the count and the rail */
-  .tour-on .tour-nav button[data-go="-1"] { right: calc(50% + 132px); }
-  .tour-on .tour-nav button[data-go="1"] { left: calc(50% + 132px); }
+  /* the page buttons: one glass capsule at the bottom centre, made like the start button on the first screen (the same glass,
+     line and accent), with the count and the progress line between the two round buttons */
+  .tour-on .tour-bar { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; display: grid; grid-template-columns: 44px 176px 44px;
+    grid-template-rows: auto auto; align-items: center; column-gap: 14px; row-gap: 7px; padding: 8px 10px; border-radius: 999px; pointer-events: auto;
+    background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+  .tour-on .tour-nav { display: contents; }
+  .tour-on .tour-count { grid-area: 1 / 2; align-self: end; text-align: center; line-height: 1; white-space: nowrap; }
+  .tour-on .tour-rail { grid-area: 2 / 2; align-self: start; width: auto; border-radius: 2px; }
+  .tour-on .tour-nav button { position: relative; grid-row: 1 / 3; background: none; backdrop-filter: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease; }
+  .tour-on .tour-nav button[data-go="-1"] { grid-column: 1; }
+  .tour-on .tour-nav button[data-go="1"] { grid-column: 3; }
+  .tour-on .tour-nav button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .tour-on .tour-nav button:active { background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .tour-on .tour-steps { display: block; margin: 0; }
   .tour-on .tour-steps li { position: absolute; top: 50%; left: max(20px, 50vw - 680px); width: min(320px, 25vw); translate: 0 -50%;
     padding: 18px 20px; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); border-top: 2px solid var(--accent);
