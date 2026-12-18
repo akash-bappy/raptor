@@ -475,7 +475,7 @@ main > section.pr { padding: 96px 0; }
 .hx .mv-stage canvas { opacity: 0; transition: opacity 0.9s ease; }
 .hx .mv-ready canvas { opacity: 1; }
 .hx .mv-stage { border-color: transparent; background: radial-gradient(60% 55% at 50% 55%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
-.tour-count, .tour-rail, .tour-nav, .hx-peek, .tour-arrows, .hx-start { display: none; }
+.tour-count, .tour-rail, .tour-nav, .hx-peek, .tour-lines, .hx-start { display: none; }
 .tour-on .tour-bar { display: contents; }          /* phones: the count, the rail and the buttons lay out on their own */
 .tour-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .tour-steps li { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -537,11 +537,14 @@ main > section.pr { padding: 96px 0; }
   .tour-on .tour-sticky { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; }
   .tour-on .tour-view, .tour-on .tour-panel { grid-area: 1 / 1; width: 100vw; height: 100%; margin-left: calc(50% - 50vw); }
   .tour-on .tour-panel { position: relative; z-index: 3; pointer-events: none; }
-  /* callout arrows from the captions to the parts (hero-tour.js) */
-  .tour-on .tour-arrows { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
-    filter: drop-shadow(0 0 3px var(--bg)); }
-  .tour-arrows path:first-child { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 1 1; }
-  .tour-arrows path + path { fill: var(--accent); }
+  /* callouts: a fine line from each caption to a ring on its part (hero-tour.js) */
+  .tour-on .tour-lines { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+    filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 2px var(--bg)); }       /* a halo, so it shows over any part */
+  .tour-lines .run { fill: none; stroke: var(--accent); stroke-width: 1.25; stroke-linejoin: round; stroke-dasharray: 1 1; opacity: 0.85; }
+  .tour-lines .from, .tour-lines .dot { fill: var(--accent); }
+  .tour-lines .ring { fill: color-mix(in srgb, var(--bg) 75%, transparent); stroke: var(--accent); stroke-width: 1.25; }
+  .tour-lines .ping { fill: none; stroke: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .tour-lines .there .ping { animation: tour-ping 1.3s ease-out 2; }
   /* the page buttons: one glass capsule at the bottom centre, made like the start button on the first screen (the same glass,
      line and accent), with the count and the progress line between the two round buttons */
   .tour-on .tour-bar { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; display: grid; grid-template-columns: 44px 176px 44px;
@@ -600,6 +603,7 @@ main > section.pr { padding: 96px 0; }
   .tour-on .tour-steps li[data-side="both"] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
   .tour-on .tour-steps li > div + div { margin-top: 0; }
 }
+@keyframes tour-ping { from { opacity: 0.8; transform: none; } to { opacity: 0; transform: scale(4); } }
 /* motion, only for visitors who have not asked for less */
 @media (prefers-reduced-motion: no-preference) {
   .glitch { animation: gl-main 7s steps(1, end) -6s infinite; }

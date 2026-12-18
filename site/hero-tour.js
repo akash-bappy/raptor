@@ -103,98 +103,66 @@
     return { cx: (area[0] + area[2]) / W - 1, cy: 1 - (area[1] + area[3]) / H, hw: (area[2] - area[0]) / W, hh: (area[3] - area[1]) / H,
       fill: d.part ? +(d.fill || FILL) : 0, turn: +d.turn, tilt: +d.tilt, glide: 'glide' in d };
   };
-  var refit = function () { fits = steps.map(function (li, i) { return fitOf(i); }); queue(); };
+  var refit = function () { fits = steps.map(function (li, i) { return fitOf(i); }); pins = []; queue(); };
 
-  // Callouts: on wide screens an arrow runs from each caption to its part, drawn out as the part comes into focus.
-  // Off for now. To show them again, uncomment the three lines marked "callouts" (here, in draw and at the end), and the
-  // mv-draw line in viewer.js.
-  var SVG = 'http://www.w3.org/2000/svg', panel = tour.querySelector('.tour-panel'), arrows = [], drawn = -1;
+  // Callouts: on wide screens a fine line runs from each caption to a small ring on its part. It leaves the caption square
+  // to its edge and turns once, at 45 degrees. It is drawn out as the part comes into focus and back as it leaves; the
+  // ring is fixed to a point on the part, so it stays on it while the camera moves. Not on phones, where the caption is
+  // under the model. To switch them off, comment out the line marked "callouts".
+  var SVG = 'http://www.w3.org/2000/svg', panel = tour.querySelector('.tour-panel'), lines = [], pins = [], drawn = -1;
   var overlay = document.createElementNS(SVG, 'svg');
-  overlay.setAttribute('class', 'tour-arrows');
+  overlay.setAttribute('class', 'tour-lines');
   overlay.setAttribute('aria-hidden', 'true');
-  // panel.appendChild(overlay);                                          // callouts
-  var arrow = function (i) {
-    if (!arrows[i]) {
-      var g = document.createElementNS(SVG, 'g'), line = document.createElementNS(SVG, 'path'), head = document.createElementNS(SVG, 'path');
-      line.setAttribute('pathLength', '1');                                // so the dash below is a share of the length
-      g.appendChild(line);
-      g.appendChild(head);
-      overlay.appendChild(g);
-      arrows[i] = { g: g, line: line, head: head };
-    }
-    return arrows[i];
-  };
-  // where a caption sits in the panel, without the slide it comes in with
-  var place2 = function (el) {
-    var box = { x: 0, y: 0, w: el.offsetWidth };
-    for (var e = el; e && e !== panel; e = e.offsetParent) {
-      box.x += e.offsetLeft;
-      box.y += e.offsetTop - (/-50%/.test(getComputedStyle(e).translate) ? e.offsetHeight / 2 : 0);
-    }
-    return box;
-  };
-  var hull = function (points) {                                           // convex hull (monotone chain)
-    var p = points.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-    var turn = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); };
-    var half = function (list) {
-      var out = [];
-      list.forEach(function (q) {
-        while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
-        out.push(q);
+  panel.appendChild(overlay);                                             // callouts
+  var line = function (i) {
+    if (!lines[i]) {
+      var m = lines[i] = { g: document.createElementNS(SVG, 'g') };
+      [['path', 'run'], ['circle', 'from', 2.5], ['circle', 'ping', 5], ['circle', 'ring', 5], ['circle', 'dot', 1.75]].forEach(function (d) {
+        var el = m[d[1]] = document.createElementNS(SVG, d[0]);
+        el.setAttribute('class', d[1]);
+        if (d[2]) el.setAttribute('r', d[2]); else el.setAttribute('pathLength', '1');   // so the dash is a share of the length
+        m.g.appendChild(el);
       });
-      out.pop();
-      return out;
-    };
-    return half(p).concat(half(p.reverse()));
+      overlay.appendChild(m.g);
+    }
+    return lines[i];
   };
-  // how far along from -> to the outline is first met (1 if it is not)
-  var reach = function (from, to, ring) {
-    var best = 1, dx = to[0] - from[0], dy = to[1] - from[1];
-    ring.forEach(function (a, i) {
-      var b = ring[(i + 1) % ring.length], ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
-      if (!den) return;
-      var t = ((a[0] - from[0]) * ey - (a[1] - from[1]) * ex) / den, u = ((a[0] - from[0]) * dy - (a[1] - from[1]) * dx) / den;
-      if (t >= 0 && t < best && u >= 0 && u <= 1) best = t;
-    });
-    return best;
+  // where the line leaves a caption: the top of one at the bottom (right under the ring, so the line stands upright), or
+  // else level with its title, on the side that faces the part
+  var exit = function (li, card) {
+    var b = layout(card);
+    if (li.dataset.side === 'bottom') return { x: (b[0] + b[2]) / 2, y: b[1], up: [b[0] + 24, b[2] - 24] };
+    return { x: b[0] + b[2] < panel.clientWidth ? b[2] : b[0], y: b[1] + 30 };
   };
   var callouts = function (x) {
     drawn = x;
     var k = Math.floor(x), li = steps[k], api = viewer && viewer.mvApi, used = 0;
     var a = li ? Math.min(clamp01((x - k - 0.16) / 0.2), clamp01((k + 0.84 - x) / 0.2)) : 0;
-    var canvas = viewer && viewer.querySelector('canvas');
-    if (a > 0 && li.dataset.part && place.wide && api && canvas) {
-      var c = canvas.getBoundingClientRect(), o = panel.getBoundingClientRect(), dx = c.left - o.left, dy = c.top - o.top;
-      var cards = li.dataset.side === 'both' ? li.children : [li];
-      api.outlines(li.dataset.part).forEach(function (points, i) {
-        if (!cards[i] || !points.length) return;
-        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-        points = points.map(function (p) {
-          var q = [p[0] + dx, p[1] + dy];
-          x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]);
-          return q;
-        });
-        // out from the side of the caption that faces the middle, level with its title, then straight to the part
-        var box = place2(cards[i]), right = box.x + box.w / 2 < panel.clientWidth / 2 ? 1 : -1;
-        var start = [right > 0 ? box.x + box.w : box.x, box.y + 30], knee = [start[0] + right * 24, start[1]];
-        var mid = [(x0 + x1) / 2, (y0 + y1) / 2];
-        // the tip stops just short of the part's outline; data-aim="middle" goes on to its middle
-        var t = li.dataset.aim === 'middle' ? 0 : reach(mid, knee, hull(points));
-        var tip = [mid[0] + (knee[0] - mid[0]) * t, mid[1] + (knee[1] - mid[1]) * t];
-        var len = Math.hypot(tip[0] - knee[0], tip[1] - knee[1]);
-        if (t === 1 || len < 1) return;                                     // the part reaches the caption: no room
-        var ux = (tip[0] - knee[0]) / len, uy = (tip[1] - knee[1]) / len;
-        if (t) { tip = [tip[0] - ux * 6, tip[1] - uy * 6]; }
-        var at = function (back, side) { return (tip[0] - ux * back - uy * side).toFixed(1) + ' ' + (tip[1] - uy * back + ux * side).toFixed(1); };
-        var mark = arrow(used++);
-        mark.line.setAttribute('d', 'M' + start.join(' ') + 'L' + knee.join(' ') + 'L' + at(8, 0));
-        mark.line.style.strokeDashoffset = (1 - a).toFixed(3);
-        mark.head.setAttribute('d', 'M' + at(0, 0) + 'L' + at(12, 5) + 'L' + at(12, -5) + 'Z');
-        mark.head.style.opacity = clamp01((a - 0.8) / 0.2).toFixed(3);
-        mark.g.style.display = '';
+    if (a > 0 && li.dataset.part && place.wide && api && fits[k]) {
+      var cards = li.dataset.side === 'both' ? [].slice.call(li.children) : [li];
+      var starts = cards.map(function (card) { return exit(li, card); });
+      // the canvas and the panel are the same box (css/08-tour.css), so a place in one is the same place in the other
+      if (!pins[k]) pins[k] = api.pin(li.dataset.part, fits[k], starts, li.dataset.aim === 'middle');
+      api.where(pins[k]).forEach(function (p, i) {
+        if (!p) return;
+        var s = starts[i];
+        if (s.up) s.x = Math.min(s.up[1], Math.max(s.up[0], p[0]));
+        var dx = p[0] - s.x, dy = p[1] - s.y, sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+        var knee = s.up ? [s.x, p[1] - sy * Math.min(Math.abs(dx), Math.max(0, Math.abs(dy) - 24))] : [p[0] - sx * Math.min(Math.abs(dy), Math.max(0, Math.abs(dx) - 24)), s.y];
+        var ex = p[0] - knee[0], ey = p[1] - knee[1], len = Math.hypot(ex, ey) || 1, m = line(used++);
+        if (len < 6) { knee = [s.x, s.y]; ex = dx; ey = dy; len = Math.hypot(ex, ey) || 1; }
+        m.run.setAttribute('d', 'M' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + 'L' + knee[0].toFixed(1) + ' ' + knee[1].toFixed(1) +
+          'L' + (p[0] - ex / len * 5).toFixed(1) + ' ' + (p[1] - ey / len * 5).toFixed(1));           // up to the ring's edge
+        m.run.style.strokeDashoffset = (1 - smooth(a)).toFixed(3);
+        m.from.setAttribute('cx', s.x.toFixed(1)); m.from.setAttribute('cy', s.y);
+        m.from.style.opacity = clamp01(a * 5).toFixed(2);
+        [m.ping, m.ring, m.dot].forEach(function (c) { c.setAttribute('cx', p[0].toFixed(1)); c.setAttribute('cy', p[1].toFixed(1)); });
+        m.ring.style.opacity = m.dot.style.opacity = clamp01((a - 0.8) / 0.2).toFixed(2);
+        m.g.classList.toggle('there', a === 1);                            // the ring pulses twice on arrival
+        m.g.style.display = '';
       });
     }
-    for (var i = used; i < arrows.length; i++) arrows[i].g.style.display = 'none';
+    for (var i = used; i < lines.length; i++) { lines[i].g.style.display = 'none'; lines[i].g.classList.remove('there'); }
   };
 
   // What follows x: the captions, the view and the focus.
@@ -223,7 +191,7 @@
     api.view(v[0], v[1]);
     api.fit(fits[b - 1] || null, fits[b] || null);
     api.focus(part(b - 1), part(b), smooth(clamp01((x - b + HALF) / (2 * HALF))));
-    // callouts(x);                                                        // callouts
+    callouts(x);
   };
   // x glides after the scroll position, so the notches of a mouse wheel do not show; it stops drawing once it arrives.
   var tick = function (now) {
@@ -316,7 +284,7 @@
   addEventListener('resize', refit);
   if (document.fonts) document.fonts.ready.then(refit);                  // the text's height can change with its font
   if (viewer) viewer.addEventListener('mv-ready', function () { refit(); update(); draw(shown); });
-  // if (viewer) viewer.addEventListener('mv-draw', function () { callouts(drawn); });   // callouts: the camera has moved
+  if (viewer) viewer.addEventListener('mv-draw', function () { callouts(drawn); });      // the camera has moved
   refit();
   update();
 })();

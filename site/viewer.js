@@ -646,8 +646,7 @@ function updateLabels() {
   }
 }
 
-// ---- outlines (the scroll tour's callout arrows) -----------------------------------------------
-const samples = new Map();                             // per group: some vertices of what each caption is about
+// ---- pins (the scroll tour's callout lines) ----------------------------------------------------
 function samplePoints(list, max = 1500) {
   const total = list.reduce((s, m) => s + m.geometry.attributes.position.count, 0), step = Math.max(1, Math.ceil(total / max));
   return list.flatMap(mesh => {
@@ -657,17 +656,38 @@ function samplePoints(list, max = 1500) {
   });
 }
 const meshesOf = parts => parts.flatMap(p => { const list = []; p.node.traverse(o => { if (o.isMesh) list.push(o); }); return list; });
-// Where they are on the canvas, one list of points per caption: the downward sensors have two, and the frame's caption
-// is about the printed mount.
-function outlines(id) {
+// A point on the surface of a group for each caption's line to end at: the downward sensors have two captions, and the
+// frame's is about the printed mount. It is found once, as the step sees the part when it holds (fit, from hero-tour.js):
+// going from the line's start (canvas pixels) to the middle of the part, a little way in from where the part is first met,
+// or, with `middle`, as near its middle as there is something to point at.
+const pinRay = new THREE.Raycaster(), pinAt = new THREE.Vector2();
+function pin(id, fit, starts, middle) {
   const g = groups.find(x => x.id === id);
   if (!g) return [];
-  if (!samples.has(g)) {
-    samples.set(g, (g.bare ? [g.meshes.filter(m => m.userData.mount)] : g.marks.map(t => meshesOf(t.parts))).map(samplePoints));
-  }
-  const w = stage.clientWidth, h = stage.clientHeight;
+  const lists = g.bare ? [g.meshes.filter(m => m.userData.mount)] : g.marks.map(t => meshesOf(t.parts));
+  const w = stage.clientWidth, h = stage.clientHeight, a = THREE.MathUtils.degToRad(fit.turn), t = THREE.MathUtils.degToRad(fit.tilt);
+  const dir = new THREE.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), -Math.cos(a) * Math.cos(t));
+  const centre = g.box.getBoundingSphere(sphere).center.clone();
+  scene.updateMatrixWorld();
+  const [dist, ox, oy] = fitView(g, fit, centre, sphere.radius * 4, dir);
+  return starts.map((s, i) => {
+    const list = lists[Math.min(i, lists.length - 1)];
+    const e = extents(samplePoints(list, 800), centre, dist, dir);           // this also leaves fitCam where the step looks from
+    const mx = (e.cx + ox + 1) / 2 * w, my = (1 - e.cy - oy) / 2 * h, len = Math.hypot(mx - s.x, my - s.y), IN = 16;
+    const hit = d => {
+      const x = s.x + (mx - s.x) * d / len, y = s.y + (my - s.y) * d / len;
+      pinRay.setFromCamera(pinAt.set(x / w * 2 - 1 - ox, 1 - y / h * 2 - oy), fitCam);
+      return pinRay.intersectObjects(list, false)[0];
+    };
+    let found = null;
+    if (middle) for (let d = len; d > 0 && !found; d -= 6) found = hit(d);
+    else for (let d = 0; d <= len && !found; d += 6) { found = hit(d); if (found) found = hit(Math.min(len, d + IN)) || found; }
+    return found ? [found.object, found.object.worldToLocal(found.point.clone())] : null;
+  });
+}
+function where(pins) {                                  // where they are on the canvas now
   camera.updateMatrixWorld();
-  return samples.get(g).map(list => list.map(([mesh, v]) => toScreen(proj.copy(v).applyMatrix4(mesh.matrixWorld).project(camera), w, h)));
+  return pins.map(p => p && toScreen(proj.copy(p[1]).applyMatrix4(p[0].matrixWorld).project(camera), stage.clientWidth, stage.clientHeight));
 }
 
 // ---- picking ----------------------------------------------------------------------------------
@@ -741,7 +761,7 @@ function frame(now) {
   if (controls.update() || controls.autoRotate) again = true;
   draw();
   if (loaded) updateLabels();
-  // if (tour && loaded) root.dispatchEvent(new Event('mv-draw'));    // the tour redraws its callout arrows (off for now)
+  if (tour && loaded) root.dispatchEvent(new Event('mv-draw'));       // the tour redraws its callout lines
   if (again) invalidate(); else lastT = 0;
 }
 new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) invalidate(); }, { rootMargin: '100px' }).observe(stage);
@@ -866,7 +886,7 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
       invalidate();
     },
     frame(k) { if (k !== frameK) { frameK = k; invalidate(); } },          // above 1, the model is drawn smaller
-    outlines,
+    pin, where,
     fit(from, to) {                                         // the free area for each of the two parts, or null for none
       const same = (a, b) => a === b || (a && b && Object.keys(a).every(k => a[k] === b[k]));
       if (same(from, focusFit[0]) && same(to, focusFit[1])) return;
