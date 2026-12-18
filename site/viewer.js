@@ -147,6 +147,9 @@ scene.add(sun);
 const rim = new THREE.DirectionalLight(0xcfe8ff, 0.7);
 rim.position.set(-0.7, 0.45, 1);
 scene.add(rim);
+const under = new THREE.DirectionalLight(0xffffff, 0);  // lit by the tour for the frame, which it shows from below
+under.position.set(0.55, -1, -0.35);
+scene.add(under);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.ShadowMaterial({ opacity: 0.3 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
@@ -173,6 +176,7 @@ const allBox = new THREE.Box3();
 let explode = 0, anim = null, viewAnim = null, visible = false, raf = 0, hoverGroup = null, selGroup = null;
 let focusFrom = null, focusTo = null, focusT = 0;      // the scroll tour: the part the focus leaves and the one it goes to
 let frameK = 1;                                        // and how far back the camera stands
+let focusFit = [null, null];                            // and the free area on screen for each of them (see fitView)
 let turnDeg = 43, tiltDeg = 25;                        // and where it looks from: degrees round from the front, and above level
 let PARTS = [], shadowBase = 0.3, loaded = false, labelsOn = true, zoomK = 1, lastZoom = -1e9, lastT = 0, snapCam = true;
 
@@ -270,7 +274,8 @@ function updateTraces() {
 // ---- focusing on one group (the scroll tour) ----------------------------------------------------
 // The camera closes in on one group, which stays where it belongs (updateRig), and the others turn nearly clear. The
 // focus moves straight from focusFrom to focusTo as focusT runs from 0 to 1; null stands for the whole drone.
-const mountLit = new THREE.Color(0xaab0b9);            // the printed mount's colour while the frame is in focus
+// The printed mount is a satin grey while the frame is in focus, so that it stands out from the black plates.
+const mountLit = { color: new THREE.Color(0x9aa3ae), roughness: 0.34, metalness: 0.45 };
 const GHOST = 0.03;                                   // how solid the other groups stay (0.03: 97% clear)
 
 // Each mesh has two materials: its finish and a see-through copy. The copy is swapped in, rather than the finish turned
@@ -282,20 +287,26 @@ function setLook(mesh, ghost, opacity) {
 
 // The model with one group in focus, or whole for null.
 function showFocus(focus) {
+  const bare = !!focus?.bare;                           // the frame: the other groups go altogether, not just see-through
+  under.intensity = bare ? 1.3 : 0;
   for (const g of groups) {
     const ghost = !!focus && g !== focus, line = ghost ? edgeDim : focus && g.bare ? edgeBold : edgeMat;
     // Green outline on the part in focus, off for now. To show it again: line = g === focus && !g.bare ? edgeHot : ...
     for (const m of g.meshes) {
-      setLook(m, ghost, GHOST);
+      setLook(m, ghost, bare ? 0 : GHOST);
       if (m.userData.edges) {
         m.userData.edges.material = line;
-        m.userData.edges.visible = ghost || !m.material.userData.real;
+        m.userData.edges.visible = ghost ? !bare : !m.material.userData.real;
       }
-      if (m.userData.mount) m.material.color.copy(g === focus ? mountLit : mountBase);
+      if (m.userData.mount) {
+        const { color, roughness, metalness } = g === focus ? mountLit : mountBase;
+        m.material.color.copy(color);
+        Object.assign(m.material, { roughness, metalness });
+      }
     }
   }
 }
-const mountBase = new THREE.Color(PRINT.color);
+const mountBase = { color: new THREE.Color(PRINT.color), roughness: PRINT.roughness, metalness: 0.05 };
 
 // Between two parts the tour cross-fades two finished pictures: the model focused on the one and on the other. Fading
 // each mesh on its own looked wrong part way, with insides showing through shells and parts popping in and out.
@@ -341,6 +352,48 @@ const sphere = new THREE.Sphere();
 const camDir = new THREE.Vector3(), wantTarget = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0), fR = new THREE.Vector3(), fU = new THREE.Vector3(), fD = new THREE.Vector3(), fQ = new THREE.Vector3();
 const corner = new THREE.Vector3();
+
+// ---- fitting a part to the free area (the scroll tour) ----------------------------------------
+// The tour tells the viewer, for each part, the rectangle of the screen that its caption leaves free (hero-tour.js: fit):
+// centre, half size and how much of it the part may fill, in screen units (-1 to 1, up and right). The camera then stands
+// at the distance where the part's projected box fills that share of it, and the picture is moved to put the box in the
+// middle of it. The box is found from some of the part's own vertices, seen from the direction the part's own step looks
+// from (fit.turn, fit.tilt): so the fit changes smoothly while the camera swings between steps, and is exact where it holds.
+const fitCam = new THREE.PerspectiveCamera(), fitV = new THREE.Vector3(), fitDir = new THREE.Vector3(), groupPoints = new Map();
+function extents(points, centre, dist, dir) {
+  Object.assign(fitCam, { fov: camera.fov, aspect: camera.aspect, near: camera.near, far: camera.far });
+  fitCam.updateProjectionMatrix();
+  fitCam.position.copy(centre).addScaledVector(dir, dist);
+  fitCam.lookAt(centre);
+  fitCam.updateMatrixWorld();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [mesh, v] of points) {
+    fitV.copy(v).applyMatrix4(mesh.matrixWorld).project(fitCam);
+    if (fitV.x < x0) x0 = fitV.x; if (fitV.x > x1) x1 = fitV.x;
+    if (fitV.y < y0) y0 = fitV.y; if (fitV.y > y1) y1 = fitV.y;
+  }
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 };
+}
+// A group (null: the whole drone) seen from `centre` along `dir`: [the distance that fills fit.fill of the area (the
+// distance given, if fit.fill is 0), and how far to move the picture to put the part in the middle of the area].
+function fitView(g, fit, centre, dist, dir) {
+  const key = g || 'all';
+  if (!groupPoints.has(key)) groupPoints.set(key, samplePoints(g ? g.meshes : meshes, 2500));
+  const points = groupPoints.get(key);
+  let e = extents(points, centre, dist, dir);
+  for (let i = 0; fit.fill && i < 2; i++) {            // sizes go as 1 / distance: the second pass takes out what that gets wrong
+    dist /= fit.fill * Math.min(fit.hw / e.hw, fit.hh / e.hh);
+    e = extents(points, centre, dist, dir);
+  }
+  return [dist, fit.cx - e.cx, fit.cy - e.cy];
+}
+function applyOffset(ox, oy) {                          // the picture moved right by ox and up by oy, in screen units
+  const w = stage.clientWidth, h = stage.clientHeight, v = camera.view;
+  if (!w || !h) return;
+  const X = -ox / 2 * w, Y = oy / 2 * h;
+  if (v && v.enabled ? v.fullWidth === w && v.fullHeight === h && v.offsetX === X && v.offsetY === Y : !ox && !oy) return;
+  camera.setViewOffset(w, h, X, Y, w, h);               // the size of the canvas, so that its aspect is kept
+}
 function fitDistance(parts, centre, gutter = 0, look = camDir) {
   const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), ht = vt * camera.aspect * (1 - 2 * gutter);
   let need = 0;
@@ -382,22 +435,35 @@ function updateRig(dt, now) {
     selGroup.box.getCenter(wantTarget);
     want = THREE.MathUtils.clamp(fitDistance(selGroup.parts, wantTarget, gutter) * 1.8, full * 0.42, full);
   }
+  let offset = [0, 0];
   if (focusFrom || focusTo) {
     // The sphere round a group looks the same size from any angle, so the camera can turn about it and the part never
     // leaves the frame: at most 2/3 of the height and, on wide screens, 2/5 of the width, clear of the caption cards.
     const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), ht = vt * camera.aspect, all = want, mid = wantTarget.clone();
-    const look = g => {
-      if (!g) return [mid, all];
-      g.box.getBoundingSphere(sphere);
-      const close = sphere.radius / Math.min(vt * 0.66, ht * (camera.aspect > 1 ? 0.4 : 0.8));
-      // never farther than the whole drone (the frame, its full width, is as far as that: data-zoom brings it nearer)
-      return [sphere.center.clone(), Math.min(close, all * (g.bare ? (camera.aspect > 1 ? 1 : 0.9) : 0.85))];
+    const look = (g, fit) => {
+      let centre = mid, dist = all;
+      if (g) {
+        g.box.getBoundingSphere(sphere);
+        const close = sphere.radius / Math.min(vt * 0.66, ht * (camera.aspect > 1 ? 0.4 : 0.8));
+        // never farther than the whole drone (the frame, its full width, is as far as that: data-zoom brings it nearer)
+        centre = sphere.center.clone();
+        dist = Math.min(close, all * (g.bare ? (camera.aspect > 1 ? 1 : 0.9) : 0.85));
+      }
+      if (!fit) return [centre, dist, 0, 0];
+      const a = THREE.MathUtils.degToRad(fit.turn), t = THREE.MathUtils.degToRad(fit.tilt);
+      fitDir.set(Math.sin(a) * Math.cos(t), Math.sin(t), -Math.cos(a) * Math.cos(t));
+      const [d, ox, oy] = fitView(g, fit, centre, dist, fitDir);
+      return [centre, d, ox, oy];
     };
-    const e = focusT, [from, near] = look(focusFrom), [to, far] = look(focusTo);
+    const e = focusT, [from, near, ax, ay] = look(focusFrom, focusFit[0]), [to, far, bx, by] = look(focusTo, focusFit[1]);
+    offset = [ax + (bx - ax) * e, ay + (by - ay) * e];
     wantTarget.lerpVectors(from, to, e);
-    // on the way from one part to the next, stand back by the distance between them, so neither is lost
-    want = near * Math.pow(far / near, e) + from.distanceTo(to) * Math.sin(Math.PI * e) ** 2;
+    // on the way from one part to the next, stand back by the distance between them, so neither is lost (not into a step
+    // that says glide: the camera then goes straight there, at the sizes the two have)
+    const back = focusFit[1] && focusFit[1].glide ? 0 : 1;
+    want = near * Math.pow(far / near, e) + back * from.distanceTo(to) * Math.sin(Math.PI * e) ** 2;
   }
+  if (tour) applyOffset(offset[0], offset[1]);
   controls.minDistance = want * 0.35;
   controls.maxDistance = want * 2.6;
   const k = snapCam || reduced || tour ? 1 : 1 - Math.exp(-dt * 6);
@@ -580,6 +646,30 @@ function updateLabels() {
   }
 }
 
+// ---- outlines (the scroll tour's callout arrows) -----------------------------------------------
+const samples = new Map();                             // per group: some vertices of what each caption is about
+function samplePoints(list, max = 1500) {
+  const total = list.reduce((s, m) => s + m.geometry.attributes.position.count, 0), step = Math.max(1, Math.ceil(total / max));
+  return list.flatMap(mesh => {
+    const p = mesh.geometry.attributes.position, out = [];
+    for (let i = 0; i < p.count; i += step) out.push([mesh, new THREE.Vector3().fromBufferAttribute(p, i)]);
+    return out;
+  });
+}
+const meshesOf = parts => parts.flatMap(p => { const list = []; p.node.traverse(o => { if (o.isMesh) list.push(o); }); return list; });
+// Where they are on the canvas, one list of points per caption: the downward sensors have two, and the frame's caption
+// is about the printed mount.
+function outlines(id) {
+  const g = groups.find(x => x.id === id);
+  if (!g) return [];
+  if (!samples.has(g)) {
+    samples.set(g, (g.bare ? [g.meshes.filter(m => m.userData.mount)] : g.marks.map(t => meshesOf(t.parts))).map(samplePoints));
+  }
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.updateMatrixWorld();
+  return samples.get(g).map(list => list.map(([mesh, v]) => toScreen(proj.copy(v).applyMatrix4(mesh.matrixWorld).project(camera), w, h)));
+}
+
 // ---- picking ----------------------------------------------------------------------------------
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -651,6 +741,7 @@ function frame(now) {
   if (controls.update() || controls.autoRotate) again = true;
   draw();
   if (loaded) updateLabels();
+  // if (tour && loaded) root.dispatchEvent(new Event('mv-draw'));    // the tour redraws its callout arrows (off for now)
   if (again) invalidate(); else lastT = 0;
 }
 new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) invalidate(); }, { rootMargin: '100px' }).observe(stage);
@@ -774,6 +865,13 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
       invalidate();
     },
     frame(k) { if (k !== frameK) { frameK = k; invalidate(); } },          // above 1, the model is drawn smaller
+    outlines,
+    fit(from, to) {                                         // the free area for each of the two parts, or null for none
+      const same = (a, b) => a === b || (a && b && Object.keys(a).every(k => a[k] === b[k]));
+      if (same(from, focusFit[0]) && same(to, focusFit[1])) return;
+      focusFit = [from, to];
+      invalidate();
+    },
     view(turn, tilt) { if (turn !== turnDeg || tilt !== tiltDeg) { turnDeg = turn; tiltDeg = tilt; invalidate(); } },
   };
   root.dispatchEvent(new Event('mv-ready'));

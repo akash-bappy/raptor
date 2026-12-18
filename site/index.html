@@ -51,7 +51,7 @@
      centre as the text leaves, and then each part is shown close up with the rest nearly clear, its caption to the left or right; on phones the captions
      sit under the model. Each step (partials/hero_steps.html) names a group id from viewer.js (data-part) and a side
      (data-side) and where the model is seen from (data-turn: degrees round from the front, data-tilt: degrees above level);
-     a step without a part shows the whole drone; data-low puts its caption in the bottom corner and data-zoom brings
+     a step without a part shows the whole drone; data-glide keeps the camera from standing back on the way into it; data-low puts its caption in the bottom corner and data-zoom brings
      the model nearer. The previous and next buttons (and the arrow keys) scroll from step to step. Without .tour-on the viewer is
      ordinary, with its controls, and the steps are a list under it. -->
 <section class="hx" aria-label="Introduction" data-tour>
@@ -79,8 +79,10 @@
       <p class="hx-claim hx-rise">Autonomy with or without GPS.</p>
       <p class="lede hx-rise">It explores, detects what matters and responds, with all perception on board. GNSS helps when it is there and is not needed when it is not: stereo vision, a rangefinder and optical flow keep it on track. The current build is a 5-inch cinewhoop with an Isaac Sim twin that runs the same code.</p>
     </div>
-    <!-- The specs, along the foot of the hero. They leave with the text as the 3D tour starts. -->
+    <!-- The specs, along the foot of the hero. They leave with the text as the 3D tour starts. The button starts the tour
+         (hero-tour.js; it shows only when the tour runs). -->
     <div class="hx-specs">
+      <button type="button" class="hx-start hx-rise" aria-label="Start the 3D tour" title="Start the 3D tour"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><g transform="rotate(-28 16 16)"><ellipse cx="16" cy="16" rx="13" ry="5.6" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.65"/><circle r="1.9" fill="currentColor"><animateMotion dur="5s" repeatCount="indefinite" path="M29 16a13 5.6 0 1 1-26 0a13 5.6 0 1 1 26 0"/></circle></g><path class="play" d="M13.2 11.2L21.8 16l-8.6 4.8z"/></svg></button>
       <dl class="hx-readout hx-rise" aria-label="Specifications">
         <div><dt>Flight controller</dt><dd>Pixracer, PX4 v1.17.0</dd></div>
         <div><dt>Companion</dt><dd>Jetson Orin NX</dd></div>
@@ -101,14 +103,14 @@
             <ol class="tour-steps">
               <li data-part="fc" data-side="left" data-turn="180" data-tilt="78"><em>Flight controller</em><h3>Pixracer Pro</h3><p>Runs PX4 between the plates. Its own IMU, barometer and magnetometer feed EKF2 alongside the ZED Mini, the rangefinder and the flow sensor.</p></li>
               <li data-part="compute" data-side="right" data-turn="260" data-tilt="-28"><em>Companion computer</em><h3>Jetson Orin NX</h3><p>Hangs under the frame. Runs the ZED stack, MAVROS and the mission code, so perception stays on board.</p></li>
-              <li data-part="zed" data-side="left" data-low data-turn="326" data-tilt="10"><em>Stereo camera</em><h3>ZED Mini</h3><p>On the front, 125 mm wide with a 63 mm baseline. Visual-inertial odometry and depth over USB 3, so it can fly without GPS.</p></li>
-              <li data-part="siyi" data-side="right" data-high data-turn="395" data-tilt="-10"><em>Gimbal camera</em><h3>SIYI A8 Mini</h3><p>On a damped mount under the front, behind the ZED Mini. The twin leaves it out.</p></li>
-              <li data-part="down" data-side="both" data-turn="440" data-tilt="-34">
+              <li data-part="zed" data-side="bottom" data-turn="326" data-tilt="10"><em>Stereo camera</em><h3>ZED Mini</h3><p>On the front, 125 mm wide with a 63 mm baseline. Visual-inertial odometry and depth over USB 3, so it can fly without GPS.</p></li>
+              <li data-part="siyi" data-side="left" data-turn="395" data-tilt="-10"><em>Gimbal camera</em><h3>SIYI A8 Mini</h3><p>On a damped mount under the front, behind the ZED Mini. The twin leaves it out.</p></li>
+              <li data-part="down" data-side="both" data-glide data-turn="440" data-tilt="-34">
                 <div><em>Rangefinder</em><h3>LW20/C</h3><p>Looks down at the rear and gives height above the floor, from 5 cm to 100 m.</p></div>
                 <div><em>Optical flow</em><h3>PMW3901</h3><p>Also looks down, and gives horizontal velocity over a textured floor.</p></div>
               </li>
-              <li data-part="frame" data-side="right" data-low data-zoom="1.55" data-linger="0" data-turn="490" data-tilt="-45"><em>The airframe</em><h3>One frame carries it all</h3><p>A 5-inch ducted cinewhoop: a bottom plate with four duct rings, hex-lattice side walls and a carbon top plate, with 3D-printed mounts that hold all of the parts above.</p></li>
-              <li data-side="left" data-low data-zoom="1.6" data-linger="0" data-turn="403" data-tilt="24"><em>The whole airframe</em><h3>Ready for the bench</h3><p>Motors, propellers, battery and wiring are not modelled yet. <a href="airframe.html#model">Take it apart on the Airframe page</a>.</p></li>
+              <li data-part="frame" data-aim="middle" data-fill="0.78" data-side="right" data-low data-zoom="1.55" data-turn="540" data-tilt="-58"><em>The airframe</em><h3>One frame carries it all</h3><p>A 5-inch ducted cinewhoop: a bottom plate with four duct rings, hex-lattice side walls and a carbon top plate, with 3D-printed mounts that hold all of the parts above.</p></li>
+              <li data-side="left" data-low data-zoom="1.6" data-linger="0" data-turn="677" data-tilt="24"><em>The whole airframe</em><h3>Ready for the bench</h3><p>Motors, propellers, battery and wiring are not modelled yet. <a href="airframe.html#model">Take it apart on the Airframe page</a>.</p></li>
             </ol>
           </div>
         <div class="tour-view">

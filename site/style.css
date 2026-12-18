@@ -475,7 +475,7 @@ main > section.pr { padding: 96px 0; }
 .hx .mv-stage canvas { opacity: 0; transition: opacity 0.9s ease; }
 .hx .mv-ready canvas { opacity: 1; }
 .hx .mv-stage { border-color: transparent; background: radial-gradient(60% 55% at 50% 55%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
-.tour-count, .tour-rail, .tour-nav, .hx-peek { display: none; }
+.tour-count, .tour-rail, .tour-nav, .hx-peek, .tour-arrows, .hx-start { display: none; }
 .tour-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .tour-steps li { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .tour-steps em { display: block; font: 600 11px var(--mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
@@ -501,6 +501,14 @@ main > section.pr { padding: 96px 0; }
 .tour-on .tour-nav button { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
   color: var(--accent); background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); pointer-events: auto; }
 .tour-on .tour-nav button:hover { border-color: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent); }
+/* the button on the first screen that starts the tour (wide screens only): the look of the tour's own buttons, larger. Its
+   icon is a play triangle (start) inside a tilted orbit with a dot going round it (3D); the words are its tooltip and its
+   name for screen readers */
+.tour-on .hx-start { position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
+  color: var(--accent); background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); backdrop-filter: blur(8px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(.2, .8, .2, 1), border-color 0.2s ease, box-shadow 0.2s ease; }
+.tour-on .hx-start:hover { border-color: var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 50%, transparent); }
+.tour-on .hx-start .play { fill: currentColor; stroke: var(--bg); stroke-width: 2.6; stroke-linejoin: round; paint-order: stroke; }   /* the orbit passes behind it */
 .tour-on .tour-steps li { visibility: hidden; opacity: 0; transition: opacity 0.35s ease, transform 0.35s cubic-bezier(.2, .8, .2, 1), visibility 0s 0.35s; }
 .tour-on .tour-steps li.on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.35s ease, transform 0.35s cubic-bezier(.2, .8, .2, 1); }
 .tour-on .tour-steps h3 { font-size: clamp(20px, 2vw, 28px); }
@@ -513,6 +521,7 @@ main > section.pr { padding: 96px 0; }
   /* the first screen: the text, scaled to the window's height, over the specs. .hx-peek shows what follows below */
   .tour-on .hx-copy { max-width: max(300px, calc((100svh - var(--hdr, 57px)) * 0.58)); padding-block: clamp(24px, 5svh, 48px) clamp(24px, 4.6svh, 44px); }
   .tour-on .hx-specs { grid-column: 1 / -1; align-self: start; padding-bottom: 24px; }
+  .tour-on .hx-start { position: absolute; right: 0; bottom: calc(100% + 10px); }       /* above the last spec, under the drone */
   .tour-on .hx-readout { grid-template-columns: 1fr 1fr 1.25fr 1fr; }
   .tour-on .hx-grid { transform-origin: 50% 100%; }
   .tour-on .hx-copy .lede { font-size: clamp(13px, 3.4cqi, 20px); }
@@ -527,6 +536,11 @@ main > section.pr { padding: 96px 0; }
   .tour-on .tour-sticky { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; }
   .tour-on .tour-view, .tour-on .tour-panel { grid-area: 1 / 1; width: 100vw; height: 100%; margin-left: calc(50% - 50vw); }
   .tour-on .tour-panel { position: relative; z-index: 3; pointer-events: none; }
+  /* callout arrows from the captions to the parts (hero-tour.js) */
+  .tour-on .tour-arrows { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+    filter: drop-shadow(0 0 3px var(--bg)); }
+  .tour-arrows path:first-child { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 1 1; }
+  .tour-arrows path + path { fill: var(--accent); }
   .tour-on .tour-count { position: absolute; left: 50%; bottom: 36px; translate: -50% 0; }
   .tour-on .tour-rail { position: absolute; left: 50%; bottom: 24px; width: 240px; translate: -50% 0; }
   .tour-on .tour-nav button { bottom: 24px; }                        /* either side of the count and the rail */
@@ -537,6 +551,9 @@ main > section.pr { padding: 96px 0; }
     padding: 18px 20px; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); border-top: 2px solid var(--accent);
     border-radius: var(--radius); backdrop-filter: blur(8px); transform: translateX(-48px) scale(0.94); }
   .tour-on .tour-steps li[data-side="right"] { left: auto; right: max(20px, 50vw - 680px); transform: translateX(48px) scale(0.94); }
+  /* data-side="bottom": a wide card at the bottom centre, over the page buttons, and the part large above it */
+  .tour-on .tour-steps li[data-side="bottom"] { top: auto; bottom: 92px; left: 50%; width: min(720px, 56vw); translate: -50% 0; transform: translateY(40px) scale(0.94); }
+  .tour-on .tour-steps li[data-side="top"] { top: 24px; left: 50%; width: min(720px, 56vw); translate: -50% 0; transform: translateY(-40px) scale(0.94); }   /* and at the top */
   /* data-low: in the bottom corner, out of the way of a model that fills the screen; data-high: in the top corner */
   .tour-on .tour-steps li[data-low] { top: auto; bottom: 24px; translate: none; width: min(340px, 27vw); }
   .tour-on .tour-steps li[data-high] { top: 24px; translate: none; }
@@ -563,6 +580,7 @@ main > section.pr { padding: 96px 0; }
   .tour-on .tour-nav button[data-go="-1"] { right: 48px; }
   .tour-on .tour-nav button[data-go="1"] { right: 0; }
   .tour-on .tour-count { min-height: 38px; }
+  .tour-on .hx-start { display: none; }             /* not on phones: the model is under the text, and scrolling is how they go on */
   .tour-on .hx-grid { opacity: 0.45; }                 /* the captions sit on the floor here */
   .tour-on .tour-count b { font-size: 24px; }
   .tour-on .tour-rail { margin: 8px 0 12px; }

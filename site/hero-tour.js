@@ -74,6 +74,128 @@
   // HALF: how far either side of a step's start the focus moves from one part to the next (the rest of the step it holds)
   var HALF = 0.34;
   var part = function (i) { return (steps[i] && steps[i].dataset.part) || null; };
+  // Where each part is shown, on wide screens. The viewer is told, for each step, the rectangle of the screen that its
+  // caption leaves free: the window, less a margin and the page buttons, and less the caption's own side (a caption at
+  // the left or right takes that side, unless it is in a corner; one at the bottom or top, that edge; the step with two takes the middle). It then
+  // sizes and places the part so that it fills FILL of it, or the step's data-fill, and sits in the middle of it.
+  var GAP = 24, NAV = 84, FILL = 0.68, fits = [];
+  var layout = function (el) {                         // where a caption sits in the panel, without the slide it comes in with
+    var x = 0, y = 0, px = function (v, size) { return !v || v === 'none' ? 0 : /%$/.test(v) ? parseFloat(v) / 100 * size : parseFloat(v); };
+    for (var e = el; e && e !== panel; e = e.offsetParent) {
+      var move = getComputedStyle(e).translate.split(' ');
+      x += e.offsetLeft + px(move[0], e.offsetWidth);
+      y += e.offsetTop + px(move[1], e.offsetHeight);
+    }
+    return [x, y, x + el.offsetWidth, y + el.offsetHeight];
+  };
+  var fitOf = function (i) {
+    var li = steps[i];
+    if (!li || !wideMq.matches) return null;
+    var W = panel.clientWidth, H = panel.clientHeight, d = li.dataset, area = [GAP, GAP, W - GAP, H - NAV];
+    var cards = (d.side === 'both' ? [].slice.call(li.children) : [li]).map(layout);
+    var corner = 'low' in d || 'high' in d;            // a caption in a corner leaves the middle clear: no side is taken
+    if (d.side === 'left' && !corner) area[0] = cards[0][2] + GAP;
+    else if (d.side === 'right' && !corner) area[2] = cards[0][0] - GAP;
+    else if (d.side === 'both') { area[0] = cards[0][2] + GAP; area[2] = cards[1][0] - GAP; }
+    else if (d.side === 'bottom') area[3] = cards[0][1] - GAP;
+    else if (d.side === 'top') area[1] = cards[0][3] + GAP;
+    // screen units: -1 to 1, up and right. The whole drone (no part) is only moved to the middle, not resized
+    return { cx: (area[0] + area[2]) / W - 1, cy: 1 - (area[1] + area[3]) / H, hw: (area[2] - area[0]) / W, hh: (area[3] - area[1]) / H,
+      fill: d.part ? +(d.fill || FILL) : 0, turn: +d.turn, tilt: +d.tilt, glide: 'glide' in d };
+  };
+  var refit = function () { fits = steps.map(function (li, i) { return fitOf(i); }); queue(); };
+
+  // Callouts: on wide screens an arrow runs from each caption to its part, drawn out as the part comes into focus.
+  // Off for now. To show them again, uncomment the three lines marked "callouts" (here, in draw and at the end), and the
+  // mv-draw line in viewer.js.
+  var SVG = 'http://www.w3.org/2000/svg', panel = tour.querySelector('.tour-panel'), arrows = [], drawn = -1;
+  var overlay = document.createElementNS(SVG, 'svg');
+  overlay.setAttribute('class', 'tour-arrows');
+  overlay.setAttribute('aria-hidden', 'true');
+  // panel.appendChild(overlay);                                          // callouts
+  var arrow = function (i) {
+    if (!arrows[i]) {
+      var g = document.createElementNS(SVG, 'g'), line = document.createElementNS(SVG, 'path'), head = document.createElementNS(SVG, 'path');
+      line.setAttribute('pathLength', '1');                                // so the dash below is a share of the length
+      g.appendChild(line);
+      g.appendChild(head);
+      overlay.appendChild(g);
+      arrows[i] = { g: g, line: line, head: head };
+    }
+    return arrows[i];
+  };
+  // where a caption sits in the panel, without the slide it comes in with
+  var place2 = function (el) {
+    var box = { x: 0, y: 0, w: el.offsetWidth };
+    for (var e = el; e && e !== panel; e = e.offsetParent) {
+      box.x += e.offsetLeft;
+      box.y += e.offsetTop - (/-50%/.test(getComputedStyle(e).translate) ? e.offsetHeight / 2 : 0);
+    }
+    return box;
+  };
+  var hull = function (points) {                                           // convex hull (monotone chain)
+    var p = points.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var turn = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); };
+    var half = function (list) {
+      var out = [];
+      list.forEach(function (q) {
+        while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+        out.push(q);
+      });
+      out.pop();
+      return out;
+    };
+    return half(p).concat(half(p.reverse()));
+  };
+  // how far along from -> to the outline is first met (1 if it is not)
+  var reach = function (from, to, ring) {
+    var best = 1, dx = to[0] - from[0], dy = to[1] - from[1];
+    ring.forEach(function (a, i) {
+      var b = ring[(i + 1) % ring.length], ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
+      if (!den) return;
+      var t = ((a[0] - from[0]) * ey - (a[1] - from[1]) * ex) / den, u = ((a[0] - from[0]) * dy - (a[1] - from[1]) * dx) / den;
+      if (t >= 0 && t < best && u >= 0 && u <= 1) best = t;
+    });
+    return best;
+  };
+  var callouts = function (x) {
+    drawn = x;
+    var k = Math.floor(x), li = steps[k], api = viewer && viewer.mvApi, used = 0;
+    var a = li ? Math.min(clamp01((x - k - 0.16) / 0.2), clamp01((k + 0.84 - x) / 0.2)) : 0;
+    var canvas = viewer && viewer.querySelector('canvas');
+    if (a > 0 && li.dataset.part && place.wide && api && canvas) {
+      var c = canvas.getBoundingClientRect(), o = panel.getBoundingClientRect(), dx = c.left - o.left, dy = c.top - o.top;
+      var cards = li.dataset.side === 'both' ? li.children : [li];
+      api.outlines(li.dataset.part).forEach(function (points, i) {
+        if (!cards[i] || !points.length) return;
+        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        points = points.map(function (p) {
+          var q = [p[0] + dx, p[1] + dy];
+          x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]);
+          return q;
+        });
+        // out from the side of the caption that faces the middle, level with its title, then straight to the part
+        var box = place2(cards[i]), right = box.x + box.w / 2 < panel.clientWidth / 2 ? 1 : -1;
+        var start = [right > 0 ? box.x + box.w : box.x, box.y + 30], knee = [start[0] + right * 24, start[1]];
+        var mid = [(x0 + x1) / 2, (y0 + y1) / 2];
+        // the tip stops just short of the part's outline; data-aim="middle" goes on to its middle
+        var t = li.dataset.aim === 'middle' ? 0 : reach(mid, knee, hull(points));
+        var tip = [mid[0] + (knee[0] - mid[0]) * t, mid[1] + (knee[1] - mid[1]) * t];
+        var len = Math.hypot(tip[0] - knee[0], tip[1] - knee[1]);
+        if (t === 1 || len < 1) return;                                     // the part reaches the caption: no room
+        var ux = (tip[0] - knee[0]) / len, uy = (tip[1] - knee[1]) / len;
+        if (t) { tip = [tip[0] - ux * 6, tip[1] - uy * 6]; }
+        var at = function (back, side) { return (tip[0] - ux * back - uy * side).toFixed(1) + ' ' + (tip[1] - uy * back + ux * side).toFixed(1); };
+        var mark = arrow(used++);
+        mark.line.setAttribute('d', 'M' + start.join(' ') + 'L' + knee.join(' ') + 'L' + at(8, 0));
+        mark.line.style.strokeDashoffset = (1 - a).toFixed(3);
+        mark.head.setAttribute('d', 'M' + at(0, 0) + 'L' + at(12, 5) + 'L' + at(12, -5) + 'Z');
+        mark.head.style.opacity = clamp01((a - 0.8) / 0.2).toFixed(3);
+        mark.g.style.display = '';
+      });
+    }
+    for (var i = used; i < arrows.length; i++) arrows[i].g.style.display = 'none';
+  };
 
   // What follows x: the captions, the view and the focus.
   var draw = function (x) {
@@ -99,7 +221,9 @@
     api.frame(place.wide ? Math.max(1.02, (place.near + (place.far - place.near) * q) / v[2]) : 1.1);
     var b = Math.min(n - 1, Math.max(0, Math.round(x)));     // b: the nearest change of part
     api.view(v[0], v[1]);
+    api.fit(fits[b - 1] || null, fits[b] || null);
     api.focus(part(b - 1), part(b), smooth(clamp01((x - b + HALF) / (2 * HALF))));
+    // callouts(x);                                                        // callouts
   };
   // x glides after the scroll position, so the notches of a mouse wheel do not show; it stops drawing once it arrives.
   var tick = function (now) {
@@ -173,6 +297,8 @@
     };
     flight = requestAnimationFrame(move);
   };
+  var start = tour.querySelector('.hx-start');                           // on the first screen: into the first step
+  if (start) start.addEventListener('click', function () { go(1); });
   [].forEach.call(tour.querySelectorAll('.tour-nav button'), function (b) {
     b.addEventListener('click', function () { go(+b.dataset.go); });
   });
@@ -187,8 +313,10 @@
     go(d);
   });
   addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', queue);
-  if (document.fonts) document.fonts.ready.then(queue);                  // the text's height can change with its font
-  if (viewer) viewer.addEventListener('mv-ready', function () { update(); draw(shown); });
+  addEventListener('resize', refit);
+  if (document.fonts) document.fonts.ready.then(refit);                  // the text's height can change with its font
+  if (viewer) viewer.addEventListener('mv-ready', function () { refit(); update(); draw(shown); });
+  // if (viewer) viewer.addEventListener('mv-draw', function () { callouts(drawn); });   // callouts: the camera has moved
+  refit();
   update();
 })();
