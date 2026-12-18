@@ -4,6 +4,7 @@
   .glitch::before { animation: gl-a 7s steps(1, end) -6s infinite; }
   .glitch::after { animation: gl-b 7s steps(1, end) -6s infinite; }
   .hx-readout .nogps dd::after, .rec { animation: hx-blink 1.1s steps(2, end) infinite; }
+  .hx-readout .nogps dd.typing::after { animation: none; }
   .ticker-track { animation: ticker 48s linear infinite; }
   .ticker:hover .ticker-track { animation-play-state: paused; }
   .roadmap li.done + li:not(.done)::before { animation: hx-pulse 2s ease-out infinite; }

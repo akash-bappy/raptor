@@ -809,6 +809,7 @@ function buildEdges(queue) {
 }
 
 // ---- load -------------------------------------------------------------------------------------
+const CREASE_ZED = Math.PI / 3;           // the ZED Mini's body is a thinned thin shell: at 30 degrees its rounded corners shade in facets
 new GLTFLoader().load('model/raptor.glb', gltf => {
   const unmatched = [], edgeQueue = [];
   let top = gltf.scene;                                   // trimesh wraps the parts in one 'world' node
@@ -824,7 +825,7 @@ new GLTFLoader().load('model/raptor.glb', gltf => {
       edgeQueue.push({ mesh: o, geo: o.geometry });
       // Crisp CAD edges, smooth curves. toCreasedNormals joins points within 0.01 units, so it is given millimetres:
       // in the model's metres it would join everything within 1 cm, which is wrong and takes many seconds.
-      o.geometry = toCreasedNormals(o.geometry.clone().scale(1000, 1000, 1000), Math.PI / 6).scale(0.001, 0.001, 0.001);
+      o.geometry = toCreasedNormals(o.geometry.clone().scale(1000, 1000, 1000), /ZEDM/.test(node.name) ? CREASE_ZED : Math.PI / 6).scale(0.001, 0.001, 0.001);
       o.material = o.userData.solid = finish(node.name, o.material, o.geometry);
       // forceSinglePass: three.js would otherwise draw a see-through two-sided mesh twice, rebuilding it each time
       o.userData.ghost = Object.assign(o.material.clone(), { transparent: true, depthWrite: false, forceSinglePass: true });
