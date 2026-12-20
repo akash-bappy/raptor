@@ -7,14 +7,14 @@
         <li><i class="wire" aria-hidden="true"></i><b>Barometer</b><span>Height reference</span><em>Idealised in the twin. Prop wash near the floor is not measured</em></li>
         <li><i class="wire" aria-hidden="true"></i><b>LW20/C rangefinder</b><span>Height aid and height above the floor. Also learns the barometer's bias</span><em>Not the height reference: that fails over furniture</em></li>
         <li><i class="wire" aria-hidden="true"></i><b>ZED Mini odometry</b><span>3D velocity, from visual-inertial tracking</span><em>The sim camera loses its heading in turns on long flights</em></li>
-        <li><i class="wire" aria-hidden="true"></i><b>PMW3901 optical flow</b><span>Horizontal velocity</span><em>Drops out below 8 cm. The twin models no floor texture or blur</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>PMW3901 optical flow</b><span>Horizontal velocity</span><em>Drops out below 8&nbsp;cm. The twin models no floor texture or blur</em></li>
         <li><i class="wire" aria-hidden="true"></i><b>Magnetometer</b><span>Yaw</span><em>Ideal in the twin. Motors and steel will disturb it indoors</em></li>
       </ul>
       <div class="fusion-core"><i class="pulse" aria-hidden="true"></i><b>PX4 EKF2</b><span>fuses them into one state estimate</span></div>
       <div class="fusion-out"><i class="pulse long" aria-hidden="true"></i><b>Position, velocity and heading</b><span>What the flight controller flies on, with no GPS at all</span></div>
     </div>
   </div>
-  <button type="button" class="btn motion-btn" id="motion-btn" aria-pressed="false" hidden>Pause motion</button>
+  <button type="button" class="btn motion-btn" id="motion-btn" hidden>Pause motion</button>
   <script src="effects.js" defer></script>
   <script src="nav.js" defer></script>
 </section>

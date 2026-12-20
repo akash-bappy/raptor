@@ -8,12 +8,14 @@
   .ticker-track { animation: ticker 48s linear infinite; }
   .ticker:hover .ticker-track { animation-play-state: paused; }
   .roadmap li.done + li:not(.done)::before { animation: hx-pulse 2s ease-out infinite; }
-  .pjs .rv { opacity: 0; transform: translateY(28px); filter: blur(6px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2, .8, .2, 1), filter 0.8s ease; }
-  .pjs .rv.in { opacity: 1; transform: none; filter: none; }
+  .pjs .rv { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2, .8, .2, 1); }
+  .pjs .rv.in { opacity: 1; transform: none; }
   .numbers > .rv:nth-child(2) { transition-delay: 0.08s; }
   .numbers > .rv:nth-child(3) { transition-delay: 0.16s; }
   .numbers > .rv:nth-child(4) { transition-delay: 0.24s; }
 }
+/* paper gets everything, scrolled to or not */
+@media print { .pjs .rv { opacity: 1; transform: none; transition: none; } .skip { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .ticker ul[aria-hidden] { display: none; }
   .ticker-track, .ticker ul { width: auto; flex-wrap: wrap; justify-content: center; }

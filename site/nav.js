@@ -11,13 +11,8 @@
     motion.addEventListener('click', function () {
       paused = !paused;
       main.classList.toggle('still', paused);
-      motion.setAttribute('aria-pressed', paused);
       motion.textContent = paused ? 'Play motion' : 'Pause motion';
-      [].forEach.call(document.querySelectorAll('video[data-autoplay]'), function (v) {
-        var r = v.getBoundingClientRect();
-        if (paused) v.pause();
-        else if (r.bottom > 0 && r.top < innerHeight) v.play().catch(function () {});
-      });
+      document.dispatchEvent(new CustomEvent('motionchange'));       // site.js holds the videos while .still is set
     });
   }
 
@@ -39,7 +34,11 @@
       on.setAttribute('aria-current', 'true');
       strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;      // keeps it in view on a phone
     };
-    var place = function () { main.style.setProperty('--bar', bar.offsetHeight + 'px'); mark(); };
+    var place = function () {
+      main.style.setProperty('--bar', bar.offsetHeight + 'px');
+      document.documentElement.style.scrollPaddingTop = bar.offsetHeight + toc.offsetHeight + 8 + 'px';   // jumps land below both bars
+      mark();
+    };
     addEventListener('resize', place);
     addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
     place();
@@ -64,8 +63,14 @@
     var pose = function (i) {
       step = i;
       var p = poses[i];
-      pos.classList.remove('fly');
-      if (i === 4 && !still) { void pos.getBoundingClientRect(); pos.classList.add('fly'); }
+      if (pos.classList.contains('fly')) {          // leaves the square from wherever it has got to
+        pos.style.transform = getComputedStyle(pos).transform;
+        pos.style.transition = 'none';
+        pos.classList.remove('fly');
+        void pos.getBoundingClientRect();
+        pos.style.transition = '';
+      }
+      if (i === 4 && !still) pos.classList.add('fly');
       pos.style.transform = 'translate(' + p[0] + 'px,' + p[1] + 'px)';
       att.style.transform = 'rotate(' + p[2] + 'deg) scale(' + p[3] + ')';
       steps.forEach(function (b, n) { b.setAttribute('aria-pressed', n === i); });
@@ -80,7 +85,7 @@
   var box = document.getElementById('laps');
   if (!box) return;
   var rows = [].slice.call(box.querySelectorAll('tbody tr'));
-  var ui = box.querySelector('.lap-ui'), btns = ui.querySelector('.lap-btns'), dist = ui.querySelector('.lap-dist');
+  var ui = box.querySelector('.lap-ui'), btns = ui.querySelector('.lap-btns'), dist = ui.querySelector('.lap-dist'), say = ui.querySelector('[role="status"]');
   var far = Math.max.apply(null, rows.map(function (r) { return +r.dataset.zed; }));
 
   // Heading errors run on past 180 degrees, so each needle keeps turning the way it was going.
@@ -102,12 +107,12 @@
   function show(i) {
     at = i;
     var d = rows[i].dataset;
-    dist.textContent = 'End of lap ' + (i + 1) + ' · ' + d.dist + ' m flown';
+    dist.textContent = 'End of lap ' + (i + 1) + ' · ' + d.dist + '\u00a0m flown';
     cols.forEach(function (c) {
       c.needle.style.transform = 'rotate(' + c.angles[i] + 'deg)';
       c.yaw.textContent = 'heading ' + Math.abs(+d[c.key + 'yaw']) + '° off';
       c.bar.style.transform = 'scaleX(' + (+d[c.key] / far) + ')';
-      c.pos.textContent = (+d[c.key]).toFixed(2) + ' m';
+      c.pos.textContent = (+d[c.key]).toFixed(2) + '\u00a0m';
     });
     rows.forEach(function (r, n) { r.classList.toggle('on', n === i); });
     [].forEach.call(btns.children, function (b, n) { b.setAttribute('aria-pressed', n === i); });
@@ -116,7 +121,13 @@
     var b = document.createElement('button');
     b.type = 'button';
     b.textContent = 'Lap ' + (i + 1);
-    b.addEventListener('click', function () { auto = false; show(i); });      // a picked lap stays
+    b.addEventListener('click', function () {                                  // a picked lap stays, and is read out
+      var d = r.dataset;
+      auto = false;
+      show(i);
+      say.textContent = 'Lap ' + (i + 1) + ', ' + d.dist + ' metres flown. EKF2 off by ' + d.ekf + ' metres and ' +
+        Math.abs(+d.ekfyaw) + ' degrees. Raw ZED off by ' + d.zed + ' metres and ' + Math.abs(+d.zedyaw) + ' degrees.';
+    });
     btns.appendChild(b);
   });
   ui.hidden = false;

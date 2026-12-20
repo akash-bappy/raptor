@@ -12,10 +12,6 @@
   }
 
   var counts = document.querySelectorAll('[data-count]');
-  counts.forEach(function (el) {
-    var dp = (el.dataset.count.split('.')[1] || '').length;
-    el.textContent = (0).toFixed(dp);
-  });
   onView(counts, function (el) {
     var to = parseFloat(el.dataset.count), dp = (el.dataset.count.split('.')[1] || '').length;
     var start = performance.now(), dur = 1500;

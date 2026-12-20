@@ -22,6 +22,8 @@
     var text = 'Switch to ' + (current() === 'dark' ? 'light' : 'dark') + ' theme';
     btn.setAttribute('aria-label', text);
     btn.title = text;
+    var bg = getComputedStyle(root).getPropertyValue('--bg').trim();   // the browser's own bar follows a picked theme too
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = bg; });
   }
   if (btn) {
     btn.hidden = false;
@@ -41,18 +43,28 @@
   var videos = document.querySelectorAll('video[data-autoplay]');
   if (!videos.length || !('IntersectionObserver' in window) ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function autoPause(v) {
+    if (v.paused) return;
+    v.dataset.autoPaused = '1';
+    v.pause();
+  }
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       var v = e.target;
-      if (e.isIntersecting && !v.dataset.userPaused) {
+      if (!e.isIntersecting) autoPause(v);
+      else if (!v.dataset.userPaused && !v.closest('.still')) {
         var p = v.play();
         if (p && p.catch) p.catch(function () {});
-      } else if (!e.isIntersecting && !v.paused) {
-        v.dataset.autoPaused = '1';
-        v.pause();
       }
     });
   }, { threshold: 0.35 });
+  // A page's "Pause motion" switch sets .still around its videos and sends motionchange.
+  document.addEventListener('motionchange', function () {
+    videos.forEach(function (v) {
+      if (v.closest('.still')) autoPause(v);
+      else { io.unobserve(v); io.observe(v); }        // observing again reports whether it is on screen now
+    });
+  });
   videos.forEach(function (v) {
     v.muted = true;
     v.addEventListener('pause', function () {

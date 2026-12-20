@@ -4,7 +4,7 @@
     <p class="sub rv">The camera's motion estimate takes a detour through the Jetson. The other sensors are wired to the flight controller, which reads them itself.</p>
     <ol class="pipe rv">
       <li><em>Jetson</em><b>ZED wrapper</b><span>Publishes odometry: the camera's pose and velocity, 30 times a second</span></li>
-      <li><em>Jetson</em><b>zed-bridge</b><span>Stamps each sample back to when it was taken: 100 ms on the sim workstation</span></li>
+      <li><em>Jetson</em><b>zed-bridge</b><span>Stamps each sample back to when it was taken: 100&nbsp;ms on the sim workstation</span></li>
       <li><em>Jetson</em><b>MAVROS</b><span>Sends it over MAVLink, converting the frames PX4 expects</span></li>
       <li class="fc"><em>Pixracer</em><b>PX4 EKF2</b><span>Removes the camera's offset from the centre of mass, then fuses it</span></li>
     </ol>
