@@ -1,33 +1,20 @@
 <section id="gps-denied">
   <div class="wrap">
     <h1>Flying without GPS</h1>
-    <p class="sub">PX4's EKF2 fuses five sensors instead of GPS. This is the mix the twin flies today. The real drone's mix is confirmed on the bench.</p>
+    <p class="sub">PX4's EKF2 fuses five sensors instead of GPS. This is the mix the twin flies today. The real drone's mix is still to be settled on the bench.</p>
     <div class="fusion">
       <ul class="fusion-in" aria-label="Sensors EKF2 fuses">
-        <li><b>Barometer</b><span>Height reference</span></li>
-        <li><b>LW20/C rangefinder</b><span>Height aid and height above the floor. Also learns the barometer's bias</span></li>
-        <li><b>ZED Mini odometry</b><span>3D velocity, from visual-inertial tracking</span></li>
-        <li><b>PMW3901 optical flow</b><span>Horizontal velocity</span></li>
-        <li><b>Magnetometer</b><span>Yaw</span></li>
+        <li><i class="wire" aria-hidden="true"></i><b>Barometer</b><span>Height reference</span><em>Idealised in the twin. Prop wash near the floor is not measured</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>LW20/C rangefinder</b><span>Height aid and height above the floor. Also learns the barometer's bias</span><em>Not the height reference: that fails over furniture</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>ZED Mini odometry</b><span>3D velocity, from visual-inertial tracking</span><em>The sim camera loses its heading in turns on long flights</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>PMW3901 optical flow</b><span>Horizontal velocity</span><em>Drops out below 8 cm. The twin models no floor texture or blur</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>Magnetometer</b><span>Yaw</span><em>Ideal in the twin. Motors and steel will disturb it indoors</em></li>
       </ul>
-      <div class="fusion-core"><b>PX4 EKF2</b><span>fuses them into one state estimate</span></div>
-      <div class="fusion-out"><b>Position, velocity and heading</b><span>What the flight controller flies on, with no GPS at all</span></div>
-    </div>
-    <div class="figrow">
-      <figure>
-        <img src="media/nogps-drift.webp" width="566" height="782" loading="lazy" alt="Top view of the simulated flight: five laps of a rectangle inside the warehouse walls. The blue EKF2 track sits on the black ground truth, while the red raw-camera track wanders far outside the room.">
-      </figure>
-      <div>
-        <h3>359 m in the twin</h3>
-        <p class="note">Five laps of a 12 × 20 m loop at 2 m height and 1 m/s, turning a full circle on every lap. EKF2, what the drone flew on, stayed within 1.76 m of ground truth (0.93 m RMS). The camera alone drifted 40 m and 209° on the same flight.</p>
-        <ul class="legend">
-          <li><i style="--c:#1f6fd1"></i>EKF2</li>
-          <li><i style="--c:#222"></i>Ground truth</li>
-          <li><i style="--c:#e0604f"></i>Raw ZED</li>
-          <li><i class="dash"></i>Warehouse walls</li>
-        </ul>
-        <p class="note">This has not been repeated on the real drone. The figure is the shipped sensor mix from the drift tests in <a href="https://github.com/akash-bappy/bisg_isaac">bisg_isaac</a>.</p>
-      </div>
+      <div class="fusion-core"><i class="pulse" aria-hidden="true"></i><b>PX4 EKF2</b><span>fuses them into one state estimate</span></div>
+      <div class="fusion-out"><i class="pulse long" aria-hidden="true"></i><b>Position, velocity and heading</b><span>What the flight controller flies on, with no GPS at all</span></div>
     </div>
   </div>
+  <button type="button" class="btn motion-btn" id="motion-btn" aria-pressed="false" hidden>Pause motion</button>
+  <script src="effects.js" defer></script>
+  <script src="nav.js" defer></script>
 </section>

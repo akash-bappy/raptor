@@ -1,0 +1,18 @@
+<section id="limits" class="band">
+  <div class="wrap">
+    <h2 class="rv">What changes without GPS</h2>
+    <p class="sub rv">The estimate has a local position but no global one, so several things a GPS drone does by default stop working. These were found in the twin.</p>
+    <div class="status">
+      <div class="rv"><h3>Hold and Return do not engage</h3><ul><li>Both need a global position</li><li>Missions fly in OFFBOARD or Position mode instead</li></ul></div>
+      <div class="rv"><h3>Auto land flies away</h3><ul><li>It heads toward latitude 0, longitude 0</li><li>Do not rely on it as the failsafe</li></ul></div>
+      <div class="rv"><h3>It arms without the camera</h3><ul><li>EKF2 holds a fake position while at rest, then the estimate runs off at lift-off</li><li>Check the ZED odometry before take-off</li></ul></div>
+      <div class="rv"><h3>Touchdown drifts</h3><ul><li>Optical flow drops out below 8 cm</li><li>The twin lost 0.44 m of position while landing</li></ul></div>
+    </div>
+    <h3 class="flights-h rv">Still open</h3>
+    <div class="status">
+      <div class="rv"><h3>On the real drone</h3><ul><li>Magnetometer or camera for heading, checked indoors</li><li>Barometer noise from prop wash near the floor</li><li>Flow on real floors, and the camera's own drift</li></ul></div>
+      <div class="rv"><h3>In the estimator</h3><ul><li>Position from the walls, once the sim camera's depth bias is understood</li><li>Loop closure for places it has already seen</li><li>Why the sim camera slips where it does</li></ul></div>
+    </div>
+    <p class="note rv">An RC kill switch is mandatory, and the offboard-loss failsafe is still open. The bench steps are in the <a href="https://github.com/akash-bappy/raptor/blob/main/docs/bring-up.md">bring-up checklist</a>.</p>
+  </div>
+</section>

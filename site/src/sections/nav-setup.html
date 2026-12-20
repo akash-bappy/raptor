@@ -1,0 +1,30 @@
+<section id="set-up" class="band">
+  <div class="wrap">
+    <h2 class="rv">Choosing the mix on the real drone</h2>
+    <p class="sub rv">The twin's sensors are too clean to decide this. The ground station, <a href="https://github.com/akash-bappy/MRGCS">MRGCS</a>, has a Sensors tab that flies a three-minute test in the actual room and says which source EKF2 should trust for heading, height and velocity.</p>
+    <div class="setup rv" id="setup">
+      <figure class="setup-fig">
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          <path class="sq" d="M170 170V70H70V170Z"/><circle class="home" cx="170" cy="170" r="6"/>
+          <g class="pos"><g class="att"><path d="M-14 -14 14 14M14 -14-14 14"/><circle cx="-14" cy="-14" r="8"/><circle cx="14" cy="-14" r="8"/><circle cx="-14" cy="14" r="8"/><circle cx="14" cy="14" r="8"/><path class="nose" d="M0 -6V-24"/></g></g>
+        </svg>
+        <figcaption>Top view, schematic. A bigger drone is a higher one.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li><b>On the ground</b><span>5 s with the motors off</span></li>
+        <li><b>Climb</b><span>to 1.5 m and hover</span></li>
+        <li><b>Turn</b><span>16 yaw steps of 45°</span></li>
+        <li><b>Height step</b><span>up and down 0.6 m</span></li>
+        <li><b>Square</b><span>1 m sides at 0.3 m/s</span></li>
+        <li><b>Land</b><span>on the start point, 5 s still</span></li>
+      </ol>
+    </div>
+    <div class="status">
+      <div class="rv"><h3>Heading</h3><ul><li>Magnetometer against the camera</li><li>Each 45° step is checked against the gyro</li></ul></div>
+      <div class="rv"><h3>Height</h3><ul><li>Barometer, rangefinder and camera</li><li>Compared three ways, so no ground truth is needed</li></ul></div>
+      <div class="rv"><h3>Velocity</h3><ul><li>Optical flow against the camera</li><li>Approximate, since EKF2 already fuses both</li></ul></div>
+      <div class="rv"><h3>The result</h3><ul><li>The PX4 parameters to set, each with its reason</li><li>Also the camera's latency and the vibration level</li></ul></div>
+    </div>
+    <p class="note rv">A sim run on 2026-10-28 put the camera heading within 2.1° of truth 90% of the time, and the magnetometer within 0.7°. The sim's magnetometer is ideal, so only the real drone can give a verdict. That run has not happened yet.</p>
+  </div>
+</section>

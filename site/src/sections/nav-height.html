@@ -1,0 +1,25 @@
+<section id="height">
+  <div class="wrap">
+    <h2 class="rv">Why height comes from the barometer</h2>
+    <p class="sub rv">A rangefinder measures the distance to whatever is underneath. As the height reference, it assumes a flat floor. In the twin, the drone flew over the edge of a 0.78 m table with each choice.</p>
+    <figure class="table-fig rv">
+      <svg viewBox="0 0 640 240" role="img" aria-label="Schematic of a drone flying off the edge of a table. With the barometer as height reference it stays level. With the rangefinder as reference it climbs 0.53 metres.">
+        <path class="floor" d="M0 220H640"/>
+        <path class="table" d="M20 134H300M40 134V220M280 134V220"/>
+        <path class="trace range" d="M60 88H300L382 30H580"/>
+        <path class="trace baro" d="M60 88H580"/>
+        <g class="drone range"><path d="M45 88h30M45 88v-6M75 88v-6M37 82h16M67 82h16"/><path class="beam" d="M60 92v26"/></g>
+        <g class="drone baro"><path d="M45 88h30M45 88v-6M75 88v-6M37 82h16M67 82h16"/></g>
+        <text x="64" y="170">0.78 m table</text>
+        <text class="range" x="352" y="36" text-anchor="end">climbs 0.53 m</text>
+        <text class="baro" x="580" y="112" text-anchor="end">stays level</text>
+      </svg>
+      <figcaption>A schematic, not to scale in time. The errors below are measured in the twin.</figcaption>
+    </figure>
+    <div class="numbers nav-numbers">
+      <div class="rv"><b class="alt">0.60&nbsp;m</b><span>height error with the rangefinder as reference</span></div>
+      <div class="rv"><b>6.6&nbsp;cm</b><span>worst error with the barometer as reference. The rangefinder still aids it</span></div>
+    </div>
+    <p class="note rv">The twin's barometer has no drift and no prop wash, so the real drone's height near the floor still has to be watched.</p>
+  </div>
+</section>

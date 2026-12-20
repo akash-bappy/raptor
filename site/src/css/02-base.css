@@ -57,6 +57,7 @@ p { margin: 0; }
   :root:not([data-theme="light"]) .theme-btn .i-moon { display: none; }
 }
 @media (max-width: 720px) { .top nav { order: 4; flex-basis: 100%; gap: 4px 12px; } }
+@media (max-width: 420px) { .top nav { column-gap: 9px; } }
 
 /* hero: see the promo block at the end */
 .expand { margin-top: 10px; font: 600 14px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
@@ -80,4 +81,5 @@ main > section:first-child { border-top: 0; padding-top: 48px; }
 .pager i { font-style: normal; color: var(--accent); }
 .pager span { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .pager .next { margin-left: auto; text-align: right; }
+@media (max-width: 420px) { .pager a { flex: 1; min-width: 0; } }
 

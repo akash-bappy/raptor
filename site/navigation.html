@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flying without GPS · RAPTOR</title>
-<meta name="description" content="How the drone knows where it is with no GPS: PX4 EKF2 fuses a barometer, a rangefinder, ZED Mini odometry, optical flow and a magnetometer. In the twin it stayed within 1.76 m over a 359 m flight.">
+<meta name="description" content="How the drone knows where it is with no GPS: PX4 EKF2 fuses a barometer, a rangefinder, ZED Mini odometry, optical flow and a magnetometer. Flight results from the twin, how the mix is chosen on the real drone, and what generation 1 flew.">
 <link rel="stylesheet" href="style.css">
 <!-- For the 3D viewer (viewer.js). It must come before any module is loaded or preloaded. -->
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -14,7 +14,7 @@
 <link rel="canonical" href="https://akash-bappy.github.io/raptor/navigation.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Flying without GPS · RAPTOR">
-<meta property="og:description" content="How the drone knows where it is with no GPS: PX4 EKF2 fuses a barometer, a rangefinder, ZED Mini odometry, optical flow and a magnetometer. In the twin it stayed within 1.76 m over a 359 m flight.">
+<meta property="og:description" content="How the drone knows where it is with no GPS: PX4 EKF2 fuses a barometer, a rangefinder, ZED Mini odometry, optical flow and a magnetometer. Flight results from the twin, how the mix is chosen on the real drone, and what generation 1 flew.">
 <meta property="og:url" content="https://akash-bappy.github.io/raptor/navigation.html">
 <meta property="og:image" content="https://akash-bappy.github.io/raptor/media/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -37,7 +37,7 @@
     <nav aria-label="Pages">
       <a href="mission.html">Mission</a>
       <a href="airframe.html">Airframe</a>
-      <a href="navigation.html" aria-current="page">No GPS</a>
+      <a href="navigation.html" aria-current="page">Navigation</a>
       <a href="twin.html">Twin</a>
       <a href="projects.html">Projects</a>
       <a href="status.html">Status</a>
@@ -49,34 +49,271 @@
 <section id="gps-denied">
   <div class="wrap">
     <h1>Flying without GPS</h1>
-    <p class="sub">PX4's EKF2 fuses five sensors instead of GPS. This is the mix the twin flies today. The real drone's mix is confirmed on the bench.</p>
+    <p class="sub">PX4's EKF2 fuses five sensors instead of GPS. This is the mix the twin flies today. The real drone's mix is still to be settled on the bench.</p>
     <div class="fusion">
       <ul class="fusion-in" aria-label="Sensors EKF2 fuses">
-        <li><b>Barometer</b><span>Height reference</span></li>
-        <li><b>LW20/C rangefinder</b><span>Height aid and height above the floor. Also learns the barometer's bias</span></li>
-        <li><b>ZED Mini odometry</b><span>3D velocity, from visual-inertial tracking</span></li>
-        <li><b>PMW3901 optical flow</b><span>Horizontal velocity</span></li>
-        <li><b>Magnetometer</b><span>Yaw</span></li>
+        <li><i class="wire" aria-hidden="true"></i><b>Barometer</b><span>Height reference</span><em>Idealised in the twin. Prop wash near the floor is not measured</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>LW20/C rangefinder</b><span>Height aid and height above the floor. Also learns the barometer's bias</span><em>Not the height reference: that fails over furniture</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>ZED Mini odometry</b><span>3D velocity, from visual-inertial tracking</span><em>The sim camera loses its heading in turns on long flights</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>PMW3901 optical flow</b><span>Horizontal velocity</span><em>Drops out below 8 cm. The twin models no floor texture or blur</em></li>
+        <li><i class="wire" aria-hidden="true"></i><b>Magnetometer</b><span>Yaw</span><em>Ideal in the twin. Motors and steel will disturb it indoors</em></li>
       </ul>
-      <div class="fusion-core"><b>PX4 EKF2</b><span>fuses them into one state estimate</span></div>
-      <div class="fusion-out"><b>Position, velocity and heading</b><span>What the flight controller flies on, with no GPS at all</span></div>
+      <div class="fusion-core"><i class="pulse" aria-hidden="true"></i><b>PX4 EKF2</b><span>fuses them into one state estimate</span></div>
+      <div class="fusion-out"><i class="pulse long" aria-hidden="true"></i><b>Position, velocity and heading</b><span>What the flight controller flies on, with no GPS at all</span></div>
     </div>
+  </div>
+  <button type="button" class="btn motion-btn" id="motion-btn" aria-pressed="false" hidden>Pause motion</button>
+  <script src="effects.js" defer></script>
+  <script src="nav.js" defer></script>
+</section>
+
+<nav class="toc" id="toc" aria-label="On this page">
+  <div class="wrap">
+    <a href="#gps-denied">Fusion</a>
+    <a href="#signal-path">Signal path</a>
+    <a href="#long-flight">Long flight</a>
+    <a href="#accuracy">Accuracy</a>
+    <a href="#height">Height</a>
+    <a href="#set-up">Real-drone setup</a>
+    <a href="#gen1">Generation 1</a>
+    <a href="#limits">Limits</a>
+  </div>
+</nav>
+
+<section id="signal-path" class="band">
+  <div class="wrap">
+    <h2 class="rv">From camera to flight controller</h2>
+    <p class="sub rv">The camera's motion estimate takes a detour through the Jetson. The other sensors are wired to the flight controller, which reads them itself.</p>
+    <ol class="pipe rv">
+      <li><em>Jetson</em><b>ZED wrapper</b><span>Publishes odometry: the camera's pose and velocity, 30 times a second</span></li>
+      <li><em>Jetson</em><b>zed-bridge</b><span>Stamps each sample back to when it was taken: 100 ms on the sim workstation</span></li>
+      <li><em>Jetson</em><b>MAVROS</b><span>Sends it over MAVLink, converting the frames PX4 expects</span></li>
+      <li class="fc"><em>Pixracer</em><b>PX4 EKF2</b><span>Removes the camera's offset from the centre of mass, then fuses it</span></li>
+    </ol>
+    <p class="pipe-direct rv"><b>Wired straight to the Pixracer:</b> LW20/C rangefinder · PMW3901 optical flow · barometer · magnetometer</p>
+    <div class="numbers nav-numbers">
+      <div class="rv"><b><span data-count="36">36</span></b><span>benchmark flights in the Warehouse with no gap in camera odometry longer than 150&nbsp;ms</span></div>
+      <div class="rv"><b><span data-count="0.027">0.027</span>&nbsp;m/s</b><span>RMS error of the camera's velocity against ground truth</span></div>
+      <div class="rv"><b><span data-count="4.3">4.3</span>&nbsp;mm</b><span>short-term noise of the camera's position</span></div>
+    </div>
+    <p class="note rv">Measured in the twin, with the real ZED SDK running on a simulated camera. From the accuracy campaigns in <a href="https://github.com/akash-bappy/bisg_isaac">bisg_isaac</a>.</p>
+  </div>
+</section>
+
+<section id="long-flight">
+  <div class="wrap">
+    <h2 class="rv">359 m without GPS, in the twin</h2>
+    <p class="sub rv">Five laps of a 12 × 20 m loop in the Isaac Warehouse, at 2 m height and 1 m/s, turning a full circle on every lap. Flown on 2026-10-26.</p>
+    <div class="numbers nav-numbers">
+      <div class="rv"><b><span data-count="1.76">1.76</span>&nbsp;m</b><span>worst EKF2 position error against ground truth</span></div>
+      <div class="rv"><b><span data-count="0.93">0.93</span>&nbsp;m</b><span>RMS EKF2 position error</span></div>
+      <div class="rv"><b><span data-count="40.7">40.7</span>&nbsp;m</b><span>worst error of the camera's own odometry on the same flight</span></div>
+    </div>
+    <p class="note rv">This flight used an earlier mix than the one above: ZED velocity and yaw, with the heading corrected from the room's walls, and no magnetometer. The twin moved to magnetometer heading on 2026-10-28. The long flight has not been repeated with it, or on the real drone.</p>
+
     <div class="figrow">
-      <figure>
+      <figure class="rv">
         <img src="media/nogps-drift.webp" width="566" height="782" loading="lazy" alt="Top view of the simulated flight: five laps of a rectangle inside the warehouse walls. The blue EKF2 track sits on the black ground truth, while the red raw-camera track wanders far outside the room.">
-      </figure>
-      <div>
-        <h3>359 m in the twin</h3>
-        <p class="note">Five laps of a 12 × 20 m loop at 2 m height and 1 m/s, turning a full circle on every lap. EKF2, what the drone flew on, stayed within 1.76 m of ground truth (0.93 m RMS). The camera alone drifted 40 m and 209° on the same flight.</p>
+        <figcaption>The whole flight from above, from the drift tests in <a href="https://github.com/akash-bappy/bisg_isaac">bisg_isaac</a>.</figcaption>
         <ul class="legend">
           <li><i style="--c:#1f6fd1"></i>EKF2</li>
           <li><i style="--c:#222"></i>Ground truth</li>
           <li><i style="--c:#e0604f"></i>Raw ZED</li>
           <li><i class="dash"></i>Warehouse walls</li>
         </ul>
-        <p class="note">This has not been repeated on the real drone. The figure is the shipped sensor mix from the drift tests in <a href="https://github.com/akash-bappy/bisg_isaac">bisg_isaac</a>.</p>
+      </figure>
+      <div class="laps" id="laps">
+        <h3>Lap by lap</h3>
+        <p class="note">How far off each estimate was at the end of every lap. EKF2 is what the drone flew on. Raw ZED is the camera's odometry, which the drone followed before.</p>
+        <div class="lap-ui" hidden>
+          <div class="lap-btns" role="group" aria-label="Lap to show"></div>
+          <p class="lap-dist" aria-hidden="true"></p>
+          <div class="lap-cols" aria-hidden="true">
+            <div class="lap-col ekf"><b>EKF2</b>
+              <svg class="dial" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path class="tick" d="M50 2v10"/><g class="needle"><path d="M50 50V14"/></g><circle class="hub" cx="50" cy="50" r="4"/></svg>
+              <span class="yaw"></span><span class="bar"><i></i></span><span class="pos"></span></div>
+            <div class="lap-col zed"><b>Raw ZED</b>
+              <svg class="dial" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path class="tick" d="M50 2v10"/><g class="needle"><path d="M50 50V14"/></g><circle class="hub" cx="50" cy="50" r="4"/></svg>
+              <span class="yaw"></span><span class="bar"><i></i></span><span class="pos"></span></div>
+          </div>
+          <p class="note">Needle: heading error. Bar: position error, on the same scale for both. The camera's heading slides past 180°, so its needle comes round the other side.</p>
+        </div>
+        <div class="scroll">
+          <table class="lap-table">
+            <thead><tr><th scope="col">Lap</th><th scope="col">Flown</th><th scope="col">EKF2 off by</th><th scope="col">Raw ZED off by</th></tr></thead>
+            <tbody>
+              <tr data-dist="79" data-ekf="0.29" data-ekfyaw="-0.7" data-zed="1.06" data-zedyaw="-14"><th scope="row">1</th><td>79 m</td><td>0.29 m, 0.7°</td><td>1.1 m, 14°</td></tr>
+              <tr data-dist="146" data-ekf="0.51" data-ekfyaw="-0.8" data-zed="3.72" data-zedyaw="-72"><th scope="row">2</th><td>146 m</td><td>0.51 m, 0.8°</td><td>3.7 m, 72°</td></tr>
+              <tr data-dist="212" data-ekf="0.42" data-ekfyaw="-0.3" data-zed="8.72" data-zedyaw="-98"><th scope="row">3</th><td>212 m</td><td>0.42 m, 0.3°</td><td>8.7 m, 98°</td></tr>
+              <tr data-dist="279" data-ekf="1.50" data-ekfyaw="-0.9" data-zed="15.80" data-zedyaw="-153"><th scope="row">4</th><td>279 m</td><td>1.50 m, 0.9°</td><td>15.8 m, 153°</td></tr>
+              <tr data-dist="345" data-ekf="1.24" data-ekfyaw="0.4" data-zed="20.82" data-zedyaw="150"><th scope="row">5</th><td>345 m</td><td>1.24 m, 0.4°</td><td>20.8 m, 150°</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
+
+    <h3 class="flights-h rv">What it took to finish</h3>
+    <p class="sub rv">The same route, flown with different settings. A run was aborted once EKF2 was 3 m off. One fresh simulator per flight, and the camera's slips are random, so only the large differences mean something.</p>
+    <ol class="flights">
+      <li class="rv" style="--w:0.101"><span>No wall compass, ZED velocity + yaw</span><i aria-hidden="true"></i><b>36 m, aborted</b></li>
+      <li class="rv" style="--w:0.056"><span>Wall compass, ZED position too (flight 1)</span><i aria-hidden="true"></i><b>20 m, aborted</b></li>
+      <li class="rv" style="--w:0.897"><span>Wall compass, ZED position too (flight 2)</span><i aria-hidden="true"></i><b>322 m, aborted</b></li>
+      <li class="rv done" style="--w:0.997"><span>Wall compass, ZED velocity + yaw</span><i aria-hidden="true"></i><b>358 m, landed, 2.04 m max</b></li>
+      <li class="rv" style="--w:0.975"><span>The same, with EKF2 trusting the heading more</span><i aria-hidden="true"></i><b>350 m, aborted</b></li>
+      <li class="rv done" style="--w:1"><span>Faster wall compass, ZED velocity + yaw</span><i aria-hidden="true"></i><b>359 m, landed, 1.76 m max</b></li>
+    </ol>
+    <p class="note rv">The wall compass reads the room's direction from the walls in the ZED's depth image. It assumes walls at right angles, so it does not suit every room.</p>
+
+    <h3 class="flights-h rv">What a steadier heading buys: better maps</h3>
+    <p class="sub rv"><a href="https://github.com/akash-bappy/kinetix">Kinetix</a> explores an unknown room and fits its walls from the drone's own position estimate. Two flights before the wall compass and two with it, in the twin's 19 × 30 m Warehouse.</p>
+    <div class="ba rv">
+      <ul class="ba-key"><li><i class="before"></i>Before: no wall compass, camera position fused</li><li><i class="after"></i>With the wall compass</li></ul>
+      <div class="ba-row"><span>Worst drone position error</span>
+        <div class="ba-track" role="img" aria-label="Before: 1.50 and 2.73 metres. With the wall compass: 0.62 and 0.98 metres.">
+          <i class="before" style="--x:0.333"></i><i class="before" style="--x:0.607"></i><i class="after" style="--x:0.138"></i><i class="after" style="--x:0.218"></i></div>
+        <b>1.50–2.73 → 0.62–0.98 m</b></div>
+      <div class="ba-row"><span>Worst wall of the fitted room</span>
+        <div class="ba-track" role="img" aria-label="Before: 2.41 and 4.11 metres. With the wall compass: 0.66 and 1.04 metres.">
+          <i class="before" style="--x:0.536"></i><i class="before" style="--x:0.913"></i><i class="after" style="--x:0.147"></i><i class="after" style="--x:0.231"></i></div>
+        <b>2.41–4.11 → 0.66–1.04 m</b></div>
+      <div class="ba-row axis" aria-hidden="true"><span></span><div><span>0</span><span>1.5</span><span>3</span><span>4.5 m</span></div><b></b></div>
+    </div>
+  </div>
+</section>
+
+<section id="accuracy" class="band">
+  <div class="wrap">
+    <h2 class="rv">Short flights, repeated</h2>
+    <p class="sub rv">One test flight proves little, so the twin flies the same profile again and again: about two minutes airborne over 25 m, six flights per setting. Each dot is the mean worst position error, and the line runs from the best flight to the worst. The pass mark is 0.3 m.</p>
+    <div class="chart rv">
+      <ol class="dots">
+        <li tabindex="0" class="ref" style="--lo:0.187;--hi:0.343;--m:0.233"><span>As shipped then</span><i aria-hidden="true"><u></u><b></b></i><em>0.070 m</em><span class="tip">6 flights: 0.056 to 0.103 m</span></li>
+        <li tabindex="0" style="--lo:0.187;--hi:0.317;--m:0.247"><span>Camera position not fused</span><i aria-hidden="true"><u></u><b></b></i><em>0.074 m</em><span class="tip">6 flights: 0.056 to 0.095 m</span></li>
+        <li tabindex="0" style="--lo:0.197;--hi:0.317;--m:0.257"><span>Camera heading trusted less</span><i aria-hidden="true"><u></u><b></b></i><em>0.077 m</em><span class="tip">6 flights: 0.059 to 0.095 m</span></li>
+        <li tabindex="0" style="--lo:0.230;--hi:0.447;--m:0.310"><span>Three tunings undone</span><i aria-hidden="true"><u></u><b></b></i><em>0.093 m</em><span class="tip">6 flights: 0.069 to 0.134 m</span></li>
+        <li tabindex="0" style="--lo:0.260;--hi:0.420;--m:0.330"><span>No optical flow</span><i aria-hidden="true"><u></u><b></b></i><em>0.099 m</em><span class="tip">6 flights: 0.078 to 0.126 m</span></li>
+        <li tabindex="0" style="--lo:0.190;--hi:0.537;--m:0.337"><span>No yaw-rate limit</span><i aria-hidden="true"><u></u><b></b></i><em>0.101 m</em><span class="tip">6 flights: 0.057 to 0.161 m</span></li>
+      </ol>
+      <div class="dots-axis" aria-hidden="true"><div><span>0</span><span>0.1</span><span>0.2</span><span>0.3 m</span></div></div>
+    </div>
+    <p class="note rv">Flown in the Warehouse on 2026-10-17 and 18, when the camera gave position, velocity and yaw. Only dropping optical flow and dropping the yaw-rate limit were worse in both campaigns, by about 3 cm, and even that is not statistically firm.</p>
+
+    <h3 class="flights-h rv">The room mattered more than the settings</h3>
+    <div class="numbers nav-numbers">
+      <div class="rv"><b class="raw">9 of 18</b><span>flights in Simple Room where the camera's tracking slipped. Shipped setting: 0.32&nbsp;m mean worst error</span></div>
+      <div class="rv"><b>1 of 36</b><span>flights in the Warehouse with a slip. Shipped setting: 0.07&nbsp;m</span></div>
+    </div>
+    <p class="note rv">When tracking held, both rooms were about as accurate. Why it slipped more often in one is not established.</p>
+
+    <h3 class="flights-h rv">Without the camera at all</h3>
+    <p class="sub rv">Rangefinder and optical flow alone, on the twin's Iris test drone over a flat floor: EKF2 stayed within 0.13&nbsp;m (0.06&nbsp;m RMS) over a 58&nbsp;m path. Flow measures angle, so its speed error grows with height.</p>
+    <ol class="vbars">
+      <li class="rv" style="--w:0.083"><span>Below 0.5 m</span><i aria-hidden="true"></i><b>0.01 m/s</b></li>
+      <li class="rv" style="--w:0.375"><span>At 1–2 m</span><i aria-hidden="true"></i><b>0.045 m/s</b></li>
+      <li class="rv" style="--w:1"><span>At 4–5 m</span><i aria-hidden="true"></i><b>0.12 m/s</b></li>
+    </ol>
+    <p class="note rv">The twin computes flow from true motion plus noise, so this checks the fusion path, not the real PMW3901.</p>
+  </div>
+</section>
+
+<section id="height">
+  <div class="wrap">
+    <h2 class="rv">Why height comes from the barometer</h2>
+    <p class="sub rv">A rangefinder measures the distance to whatever is underneath. As the height reference, it assumes a flat floor. In the twin, the drone flew over the edge of a 0.78 m table with each choice.</p>
+    <figure class="table-fig rv">
+      <svg viewBox="0 0 640 240" role="img" aria-label="Schematic of a drone flying off the edge of a table. With the barometer as height reference it stays level. With the rangefinder as reference it climbs 0.53 metres.">
+        <path class="floor" d="M0 220H640"/>
+        <path class="table" d="M20 134H300M40 134V220M280 134V220"/>
+        <path class="trace range" d="M60 88H300L382 30H580"/>
+        <path class="trace baro" d="M60 88H580"/>
+        <g class="drone range"><path d="M45 88h30M45 88v-6M75 88v-6M37 82h16M67 82h16"/><path class="beam" d="M60 92v26"/></g>
+        <g class="drone baro"><path d="M45 88h30M45 88v-6M75 88v-6M37 82h16M67 82h16"/></g>
+        <text x="64" y="170">0.78 m table</text>
+        <text class="range" x="352" y="36" text-anchor="end">climbs 0.53 m</text>
+        <text class="baro" x="580" y="112" text-anchor="end">stays level</text>
+      </svg>
+      <figcaption>A schematic, not to scale in time. The errors below are measured in the twin.</figcaption>
+    </figure>
+    <div class="numbers nav-numbers">
+      <div class="rv"><b class="alt">0.60&nbsp;m</b><span>height error with the rangefinder as reference</span></div>
+      <div class="rv"><b>6.6&nbsp;cm</b><span>worst error with the barometer as reference. The rangefinder still aids it</span></div>
+    </div>
+    <p class="note rv">The twin's barometer has no drift and no prop wash, so the real drone's height near the floor still has to be watched.</p>
+  </div>
+</section>
+
+<section id="set-up" class="band">
+  <div class="wrap">
+    <h2 class="rv">Choosing the mix on the real drone</h2>
+    <p class="sub rv">The twin's sensors are too clean to decide this. The ground station, <a href="https://github.com/akash-bappy/MRGCS">MRGCS</a>, has a Sensors tab that flies a three-minute test in the actual room and says which source EKF2 should trust for heading, height and velocity.</p>
+    <div class="setup rv" id="setup">
+      <figure class="setup-fig">
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          <path class="sq" d="M170 170V70H70V170Z"/><circle class="home" cx="170" cy="170" r="6"/>
+          <g class="pos"><g class="att"><path d="M-14 -14 14 14M14 -14-14 14"/><circle cx="-14" cy="-14" r="8"/><circle cx="14" cy="-14" r="8"/><circle cx="-14" cy="14" r="8"/><circle cx="14" cy="14" r="8"/><path class="nose" d="M0 -6V-24"/></g></g>
+        </svg>
+        <figcaption>Top view, schematic. A bigger drone is a higher one.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li><b>On the ground</b><span>5 s with the motors off</span></li>
+        <li><b>Climb</b><span>to 1.5 m and hover</span></li>
+        <li><b>Turn</b><span>16 yaw steps of 45°</span></li>
+        <li><b>Height step</b><span>up and down 0.6 m</span></li>
+        <li><b>Square</b><span>1 m sides at 0.3 m/s</span></li>
+        <li><b>Land</b><span>on the start point, 5 s still</span></li>
+      </ol>
+    </div>
+    <div class="status">
+      <div class="rv"><h3>Heading</h3><ul><li>Magnetometer against the camera</li><li>Each 45° step is checked against the gyro</li></ul></div>
+      <div class="rv"><h3>Height</h3><ul><li>Barometer, rangefinder and camera</li><li>Compared three ways, so no ground truth is needed</li></ul></div>
+      <div class="rv"><h3>Velocity</h3><ul><li>Optical flow against the camera</li><li>Approximate, since EKF2 already fuses both</li></ul></div>
+      <div class="rv"><h3>The result</h3><ul><li>The PX4 parameters to set, each with its reason</li><li>Also the camera's latency and the vibration level</li></ul></div>
+    </div>
+    <p class="note rv">A sim run on 2026-10-28 put the camera heading within 2.1° of truth 90% of the time, and the magnetometer within 0.7°. The sim's magnetometer is ideal, so only the real drone can give a verdict. That run has not happened yet.</p>
+  </div>
+</section>
+
+<section id="gen1">
+  <div class="wrap">
+    <h2 class="rv">Where this started: generation 1</h2>
+    <p class="sub rv">At UltraHack 2026 the first RAPTOR flew a GPS-denied arena on optical flow and a rangefinder. It detected targets in the arena, but its return to launch drifted. This build adds a stereo camera for that.</p>
+    <div class="gen rv">
+      <figure>
+        <video data-autoplay src="media/gen1-ekf.mp4" poster="media/gen1-ekf.webp" width="640" height="578" muted loop playsinline controls preload="none" aria-label="3D plot replaying generation 1's estimated path: it climbs from the start point, crosses the arena and comes down on the far side"></video>
+        <figcaption>The competition flight's position estimate, replayed from the autopilot's log at 4× speed. It is the estimate, not ground truth. From <a href="https://github.com/akash-bappy/ultrahack2026">ultrahack2026</a>.</figcaption>
+      </figure>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Generation 1</th><th scope="col">Now</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Autopilot</th><td>ArduCopter, EKF3</td><td>PX4, EKF2</td></tr>
+            <tr><th scope="row">Position from</th><td>Optical flow, rangefinder</td><td>ZED Mini, flow, rangefinder, barometer</td></tr>
+            <tr><th scope="row">Heading from</th><td>No compass</td><td>Magnetometer (in the twin)</td></tr>
+            <tr><th scope="row">Obstacles</th><td>360° LiDAR, missed a net</td><td>Stereo depth, not yet shown on nets</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits" class="band">
+  <div class="wrap">
+    <h2 class="rv">What changes without GPS</h2>
+    <p class="sub rv">The estimate has a local position but no global one, so several things a GPS drone does by default stop working. These were found in the twin.</p>
+    <div class="status">
+      <div class="rv"><h3>Hold and Return do not engage</h3><ul><li>Both need a global position</li><li>Missions fly in OFFBOARD or Position mode instead</li></ul></div>
+      <div class="rv"><h3>Auto land flies away</h3><ul><li>It heads toward latitude 0, longitude 0</li><li>Do not rely on it as the failsafe</li></ul></div>
+      <div class="rv"><h3>It arms without the camera</h3><ul><li>EKF2 holds a fake position while at rest, then the estimate runs off at lift-off</li><li>Check the ZED odometry before take-off</li></ul></div>
+      <div class="rv"><h3>Touchdown drifts</h3><ul><li>Optical flow drops out below 8 cm</li><li>The twin lost 0.44 m of position while landing</li></ul></div>
+    </div>
+    <h3 class="flights-h rv">Still open</h3>
+    <div class="status">
+      <div class="rv"><h3>On the real drone</h3><ul><li>Magnetometer or camera for heading, checked indoors</li><li>Barometer noise from prop wash near the floor</li><li>Flow on real floors, and the camera's own drift</li></ul></div>
+      <div class="rv"><h3>In the estimator</h3><ul><li>Position from the walls, once the sim camera's depth bias is understood</li><li>Loop closure for places it has already seen</li><li>Why the sim camera slips where it does</li></ul></div>
+    </div>
+    <p class="note rv">An RC kill switch is mandatory, and the offboard-loss failsafe is still open. The bench steps are in the <a href="https://github.com/akash-bappy/raptor/blob/main/docs/bring-up.md">bring-up checklist</a>.</p>
   </div>
 </section>
 

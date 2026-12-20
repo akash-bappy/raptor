@@ -29,10 +29,10 @@
     },
     {
       "file": "navigation.html",
-      "nav": "No GPS",
+      "nav": "Navigation",
       "title": "Flying without GPS",
-      "description": "How the drone knows where it is with no GPS: PX4 EKF2 fuses a barometer, a rangefinder, ZED Mini odometry, optical flow and a magnetometer. In the twin it stayed within 1.76 m over a 359 m flight.",
-      "sections": ["gps-denied"]
+      "description": "How the drone knows where it is with no GPS: PX4 EKF2 fuses a barometer, a rangefinder, ZED Mini odometry, optical flow and a magnetometer. Flight results from the twin, how the mix is chosen on the real drone, and what generation 1 flew.",
+      "sections": ["gps-denied", "nav-toc", "nav-path", "nav-drift", "nav-accuracy", "nav-height", "nav-setup", "nav-gen1", "nav-limits"]
     },
     {
       "file": "twin.html",

@@ -55,7 +55,7 @@ The [website](https://akash-bappy.github.io/raptor/airframe.html#model) has an i
 
 ### Editing the website
 
-The site has a showcase home page and one page per topic (Mission, Airframe, No GPS, Twin, Projects, Status). The `.html` pages in `site/` are generated, so don't edit them. They are built from `site/src/`:
+The site has a showcase home page and one page per topic (Mission, Airframe, Navigation, Twin, Projects, Status). The `.html` pages in `site/` are generated, so don't edit them. They are built from `site/src/`:
 
 | File | What it holds |
 |---|---|
