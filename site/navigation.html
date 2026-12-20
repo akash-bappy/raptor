@@ -84,29 +84,36 @@
     <h2 class="rv">One position, with or without GPS</h2>
     <p class="sub rv">No single sensor is enough on its own. Onboard sensors tell the drone how it is moving, how high it is and which way it faces, and GPS adds its position on the map where there is a signal.</p>
     <div class="blend rv">
-      <ul class="blend-in" aria-label="What the drone measures">
+      <ul class="blend-in" aria-label="How it moves and which way it faces">
         <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M13 6l6 6-6 6M3 6h5M3 18h5"/></svg>
-          <h3>Movement</h3>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M13 6l6 6-6 6M3 6h5M3 18h5"/></svg>Movement</h3>
           <ul><li><b>Stereo camera</b> <small>ZED Mini</small><span>How fast it is moving</span></li><li><b>Optical flow</b> <small>PMW3901</small><span>Movement across the floor</span></li></ul>
+          <i class="pulse" aria-hidden="true"></i>
         </li>
         <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M8 7l4-4 4 4M8 14l4 4 4-4M5 21h14"/></svg>
-          <h3>Height</h3>
-          <ul><li><b>Laser rangefinder</b> <small>LW20/C</small><span>Distance to the floor</span></li><li><b>Barometer</b><span>Height from air pressure</span></li></ul>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-          <h3>Direction</h3>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Direction</h3>
           <ul><li><b>Compass</b> <small>magnetometer</small><span>Which way it faces</span></li></ul>
-        </li>
-        <li class="opt">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-          <h3>Location</h3>
-          <ul><li><b>GPS</b> <small>when there is signal</small><span>Its position on the map</span></li></ul>
+          <i class="pulse" aria-hidden="true"></i>
         </li>
       </ul>
-      <div class="blend-out"><small>Flight controller</small><b>One estimate of position, speed and heading</b><span>Combined by PX4's estimator, and what the drone flies on</span></div>
+      <div class="blend-out">
+        <small>Flight controller</small><b>One estimate, combined by PX4</b>
+        <ul aria-label="The estimate holds"><li>Position</li><li>Speed</li><li>Heading</li></ul>
+        <span>This is what the drone flies on</span>
+        <i class="pulse" aria-hidden="true"></i><i class="pulse" aria-hidden="true"></i>
+      </div>
+      <ul class="blend-in" aria-label="How high it is and where it is">
+        <li>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15M8 7l4-4 4 4M8 14l4 4 4-4M5 21h14"/></svg>Height</h3>
+          <ul><li><b>Laser rangefinder</b> <small>LW20/C</small><span>Distance to the floor</span></li><li><b>Barometer</b><span>Height from air pressure</span></li></ul>
+          <i class="pulse" aria-hidden="true"></i>
+        </li>
+        <li class="opt">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Location</h3>
+          <ul><li><b>GPS</b> <small>when there is signal</small><span>Its position on the map</span></li></ul>
+          <i class="pulse" aria-hidden="true"></i>
+        </li>
+      </ul>
     </div>
     <p class="note rv">Every result on this page was flown without GPS. The sensor setup for the real drone will be chosen by testing it.</p>
     <details class="more">

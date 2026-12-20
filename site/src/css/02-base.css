@@ -51,6 +51,7 @@ p { margin: 0; }
 .top nav a { color: var(--muted); text-decoration: none; }
 .top nav a:hover { color: var(--accent); }
 .top nav a[aria-current="page"] { color: var(--text); font-weight: 600; }
+@media (pointer: coarse) { .top nav a { display: inline-block; padding-block: 10px; margin-block: -10px; } }     /* a taller target, the same header */
 .theme-btn { order: 3; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); cursor: pointer; }
 .theme-btn[hidden] { display: none; }
 .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
