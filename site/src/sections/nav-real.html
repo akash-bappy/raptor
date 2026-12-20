@@ -1,0 +1,54 @@
+<section id="real-drone" class="band">
+  <div class="wrap">
+    <p class="kicker rv">Next step</p>
+    <h2 class="rv">From simulation to the real drone</h2>
+    <p class="sub rv">Simulated sensors are too clean to settle the choice. A three-minute automated flight in the actual room, run from the <a href="https://github.com/akash-bappy/MRGCS">MRGCS</a> ground station, shows which sensors to trust for heading, height and speed. That flight has not happened yet.</p>
+    <details class="more">
+      <summary><b>The three-minute test<small>Flight steps and what each one checks</small></b></summary>
+      <div class="more-body">
+        <div class="setup" id="setup">
+      <figure class="setup-fig">
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          <path class="sq" d="M170 170V70H70V170Z"/><circle class="home" cx="170" cy="170" r="6"/>
+          <g class="pos"><g class="att"><path d="M-14 -14 14 14M14 -14-14 14"/><circle cx="-14" cy="-14" r="8"/><circle cx="14" cy="-14" r="8"/><circle cx="-14" cy="14" r="8"/><circle cx="14" cy="14" r="8"/><path class="nose" d="M0 -6V-24"/></g></g>
+        </svg>
+        <figcaption>Top view, schematic. A bigger drone is a higher one.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li><b>On the ground</b><span>5&nbsp;s with the motors off</span></li>
+        <li><b>Climb</b><span>to 1.5&nbsp;m and hover</span></li>
+        <li><b>Turn</b><span>16 yaw steps of 45°</span></li>
+        <li><b>Height step</b><span>up and down 0.6&nbsp;m</span></li>
+        <li><b>Square</b><span>1&nbsp;m sides at 0.3&nbsp;m/s</span></li>
+        <li><b>Land</b><span>on the start point, 5&nbsp;s still</span></li>
+      </ol>
+    </div>
+    <div class="status">
+      <div><h3>Heading</h3><ul><li>Magnetometer against the camera</li><li>Each 45° step is checked against the gyro</li></ul></div>
+      <div><h3>Height</h3><ul><li>Barometer, rangefinder and camera</li><li>Compared three ways, so no ground truth is needed</li></ul></div>
+      <div><h3>Velocity</h3><ul><li>Optical flow against the camera</li><li>Approximate, since EKF2 already fuses both</li></ul></div>
+      <div><h3>The result</h3><ul><li>The PX4 parameters to set, each with its reason</li><li>Also the camera's latency and the vibration level</li></ul></div>
+    </div>
+    <p class="note">A sim run on 2026-10-28 put the camera heading within 2.1° of truth 90% of the time, and the magnetometer within 0.7°. The sim's magnetometer is ideal, so only the real drone can give a verdict. That run has not happened yet.</p>
+      </div>
+    </details>
+    <h3 class="sub-h rv">Operating without GPS</h3>
+    <p class="sub rv">Some things a GPS drone does by default stop working. These were found in simulation, and a manual kill switch is mandatory.</p>
+    <ul class="traits">
+      <li class="rv"><b>Return-to-home and hold are unavailable</b><span>Both need a satellite position, so missions use other flight modes.</span></li>
+      <li class="rv"><b>Automatic landing cannot be trusted</b><span>It heads for a meaningless map position, so it is not used as a failsafe.</span></li>
+      <li class="rv"><b>The camera must be checked before take-off</b><span>The drone will arm without it, and its position estimate then runs away at lift-off.</span></li>
+      <li class="rv"><b>Landing drifts a little</b><span>The floor sensor stops working very close to the ground. In simulation the drone lost 44&nbsp;cm while landing.</span></li>
+    </ul>
+    <details class="more">
+      <summary><b>Open questions<small>What is still unsolved, on the drone and in the estimator</small></b></summary>
+      <div class="more-body">
+        <div class="status">
+      <div><h3>On the real drone</h3><ul><li>Magnetometer or camera for heading, checked indoors</li><li>Barometer noise from prop wash near the floor</li><li>Flow on real floors, and the camera's own drift</li></ul></div>
+      <div><h3>In the estimator</h3><ul><li>Position from the walls, once the sim camera's depth bias is understood</li><li>Loop closure for places it has already seen</li><li>Why the sim camera slips where it does</li></ul></div>
+    </div>
+    <p class="note">An RC kill switch is mandatory, and the offboard-loss failsafe is still open. The bench steps are in the <a href="https://github.com/akash-bappy/raptor/blob/main/docs/bring-up.md">bring-up checklist</a>.</p>
+      </div>
+    </details>
+  </div>
+</section>

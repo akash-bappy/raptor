@@ -44,6 +44,14 @@
     place();
   }
 
+  // Paper cannot be clicked, so the folded panels open for printing and fold again afterwards.
+  var opened = [];
+  addEventListener('beforeprint', function () {
+    opened = [].slice.call(document.querySelectorAll('details.more:not([open])'));
+    opened.forEach(function (d) { d.open = true; });
+  });
+  addEventListener('afterprint', function () { opened.forEach(function (d) { d.open = false; }); });
+
   // The sensor test flight: each step poses the drone in the top view. It plays while on screen until a step is picked.
   var setup = document.getElementById('setup');
   if (setup) {

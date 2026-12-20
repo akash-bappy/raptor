@@ -35,30 +35,6 @@ td.tbd { color: var(--warn); }
   .arch-link::before { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 1px dashed var(--accent); }
 }
 
-/* sensor fusion: five sensors into EKF2 into the estimate */
-.fusion { --g: 10px; --row: 66px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1fr); column-gap: 48px; align-items: center; margin-top: 28px; }
-.fusion-in { position: relative; display: grid; gap: var(--g); margin: 0; padding: 0; list-style: none; }
-.fusion-in::after { content: ""; position: absolute; right: -25px; top: calc(var(--row) / 2); bottom: calc(var(--row) / 2); border-right: 1px solid var(--accent); }
-.fusion-in li { position: relative; min-height: var(--row); padding: 9px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-.fusion-in li::after { content: ""; position: absolute; top: 50%; right: -25px; width: 24px; border-top: 1px solid var(--accent); }
-.fusion-in b { display: block; font-size: 15px; }
-.fusion-in span { display: block; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
-.fusion-core, .fusion-out { position: relative; padding: 18px; border-radius: var(--radius); }
-.fusion-core { text-align: center; background: var(--accent-soft); border: 1px solid var(--accent); }
-.fusion-core b { display: block; font: 700 18px var(--mono); letter-spacing: 0.04em; }
-.fusion-out { background: var(--surface); border: 1px solid var(--line); }
-.fusion-core span, .fusion-out span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
-.fusion-core::before, .fusion-out::before { content: ""; position: absolute; top: 50%; left: -24px; width: 23px; border-top: 1px solid var(--accent); }
-.fusion-out::before { left: -48px; width: 47px; }
-.fusion-core::after, .fusion-out::after { content: ""; position: absolute; top: calc(50% - 4px); left: -7px; border: 4px solid transparent; border-right: 0; border-left: 6px solid var(--accent); }
-@media (max-width: 760px) {
-  .fusion { grid-template-columns: 1fr; row-gap: 40px; }
-  .fusion-in { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-  .fusion-in::after, .fusion-in li::after { display: none; }
-  .fusion-core::before, .fusion-out::before { top: -39px; left: 50%; width: 0; height: 38px; border-top: 0; border-left: 1px solid var(--accent); }
-  .fusion-core::after, .fusion-out::after { top: -7px; left: calc(50% - 4px); border: 4px solid transparent; border-bottom: 0; border-top: 6px solid var(--accent); }
-}
-
 /* figures: video and plots */
 .media { margin: 32px 0 0; max-width: 860px; }
 .media video { display: block; width: 100%; height: auto; background: #000; border: 1px solid var(--line); border-radius: var(--radius); }

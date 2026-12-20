@@ -1,0 +1,74 @@
+<section id="findings">
+  <div class="wrap">
+    <p class="kicker rv">Learned in simulation</p>
+    <h2 class="rv">Three findings that shaped the design</h2>
+    <article class="finding rv">
+      <div><h3>A steadier sense of direction gives better maps</h3><p>In room-mapping flights, correcting the drone's heading from the walls, and no longer using the camera's position, reduced its position error.</p></div>
+      <div><dl class="pair"><div><dt>1.5–2.7&nbsp;m</dt><dd>error before</dd></div><div class="good"><dt>0.6–1.0&nbsp;m</dt><dd>error after</dd></div></dl></div>
+      <details class="more">
+      <summary><b>See the data<small>Six long flights and four mapping flights</small></b></summary>
+      <div class="more-body">
+        <h3 class="sub-h">What it took to finish the long flight</h3>
+        <p class="sub">The same route, flown with different settings. A run was aborted once EKF2 was 3&nbsp;m off. One fresh simulator per flight, and the camera's slips are random, so only the large differences mean something.</p>
+    <ol class="flights">
+      <li class="rv" style="--w:0.101"><span>No wall compass, ZED velocity + yaw</span><i aria-hidden="true"></i><b>36&nbsp;m, aborted</b></li>
+      <li class="rv" style="--w:0.056"><span>Wall compass, ZED position too (flight 1)</span><i aria-hidden="true"></i><b>20&nbsp;m, aborted</b></li>
+      <li class="rv" style="--w:0.897"><span>Wall compass, ZED position too (flight 2)</span><i aria-hidden="true"></i><b>322&nbsp;m, aborted</b></li>
+      <li class="rv done" style="--w:0.997"><span>Wall compass, ZED velocity + yaw</span><i aria-hidden="true"></i><b>358&nbsp;m, landed, 2.04&nbsp;m max</b></li>
+      <li class="rv" style="--w:0.975"><span>The same, with EKF2 trusting the heading more</span><i aria-hidden="true"></i><b>350&nbsp;m, aborted</b></li>
+      <li class="rv done" style="--w:1"><span>Faster wall compass, ZED velocity + yaw</span><i aria-hidden="true"></i><b>359&nbsp;m, landed, 1.76&nbsp;m max</b></li>
+    </ol>
+    <p class="note">The wall compass reads the room's direction from the walls in the ZED's depth image. It assumes walls at right angles, so it does not suit every room.</p>
+        <h3 class="sub-h">Mapping flights before and after</h3>
+        <p class="sub"><a href="https://github.com/akash-bappy/kinetix">Kinetix</a> explores an unknown room and fits its walls from the drone's own position estimate. Two flights before the wall compass and two with it, in the twin's 19&nbsp;×&nbsp;30&nbsp;m Warehouse.</p>
+    <div class="ba">
+      <ul class="ba-key"><li><i class="before"></i>Before: no wall compass, camera position fused</li><li><i class="after"></i>With the wall compass</li></ul>
+      <div class="ba-row"><span>Worst drone position error</span>
+        <div class="ba-track" role="img" aria-label="Before: 1.50 and 2.73 metres. With the wall compass: 0.62 and 0.98 metres.">
+          <i class="before" style="--x:0.333"></i><i class="before" style="--x:0.607"></i><i class="after" style="--x:0.138"></i><i class="after" style="--x:0.218"></i></div>
+        <b>1.50–2.73 → 0.62–0.98&nbsp;m</b></div>
+      <div class="ba-row"><span>Worst wall of the fitted room</span>
+        <div class="ba-track" role="img" aria-label="Before: 2.41 and 4.11 metres. With the wall compass: 0.66 and 1.04 metres.">
+          <i class="before" style="--x:0.536"></i><i class="before" style="--x:0.913"></i><i class="after" style="--x:0.147"></i><i class="after" style="--x:0.231"></i></div>
+        <b>2.41–4.11 → 0.66–1.04&nbsp;m</b></div>
+      <div class="ba-row axis" aria-hidden="true"><span></span><div><span>0</span><span>1.5</span><span>3</span><span>4.5&nbsp;m</span></div><b></b></div>
+    </div>
+        <p class="note">The wall compass was the twin's heading source at the time. It has since moved to the magnetometer.</p>
+      </div>
+    </details>
+    </article>
+    <article class="finding rv">
+      <div><h3>The surroundings matter more than the settings</h3><p>How often the camera lost track depended heavily on the simulated room it flew in. Why it slips more in one than the other is not yet established.</p></div>
+      <div><dl class="pair"><div><dt>9 of 18</dt><dd>flights with a slip in one room</dd></div><div class="good"><dt>1 of 36</dt><dd>flights with a slip in another</dd></div></dl></div>
+      <details class="more">
+      <summary><b>See the data<small>Accuracy in the two rooms</small></b></summary>
+      <div class="more-body">
+        <p class="sub">Shipped setting at the time, Warehouse against Simple Room: 0.07&nbsp;m against 0.32&nbsp;m mean worst error. When tracking held, both rooms were about as accurate.</p>
+      </div>
+    </details>
+    </article>
+    <article class="finding rv">
+      <div><h3>Height is safer from air pressure than from a laser</h3><p>A laser measures the distance to whatever is below, so flying over a table looks like a change in height. Taking height from air pressure keeps the drone level.</p></div>
+      <div><figure class="table-fig">
+      <svg viewBox="0 0 640 240" role="img" aria-label="Schematic of a drone flying off the edge of a table. With the barometer as height reference it stays level. With the rangefinder as reference it climbs 0.53 metres.">
+        <path class="floor" d="M0 220H640"/>
+        <path class="table" d="M20 134H300M40 134V220M280 134V220"/>
+        <path class="trace range" d="M60 88H300L382 30H580"/>
+        <path class="trace baro" d="M60 88H580"/>
+        <g class="drone range"><path d="M45 88h30M45 88v-6M75 88v-6M37 82h16M67 82h16"/><path class="beam" d="M60 92v26"/></g>
+        <g class="drone baro"><path d="M45 88h30M45 88v-6M75 88v-6M37 82h16M67 82h16"/></g>
+        <text x="64" y="170">0.78 m table</text>
+        <text class="range" x="352" y="36" text-anchor="end">climbs 0.53 m</text>
+        <text class="baro" x="580" y="112" text-anchor="end">stays level</text>
+      </svg>
+      <figcaption>A schematic of the test, flown in simulation.</figcaption>
+    </figure></div>
+      <details class="more">
+      <summary><b>See the data<small>Measured height error</small></b></summary>
+      <div class="more-body">
+        <p class="sub">Over a 0.78&nbsp;m table, height error was 0.60&nbsp;m with the rangefinder as reference and 6.6&nbsp;cm at worst with the barometer, which the rangefinder still aids. The twin's barometer has no drift and no prop wash, so the real drone's height near the floor still has to be watched.</p>
+      </div>
+    </details>
+    </article>
+  </div>
+</section>

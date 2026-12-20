@@ -1,18 +1,14 @@
-<section id="gps-denied">
+<section id="gps-denied" class="lead">
   <div class="wrap">
-    <h1>Flying without GPS</h1>
-    <p class="sub">PX4's EKF2 fuses five sensors instead of GPS. This is the mix the twin flies today. The real drone's mix is still to be settled on the bench.</p>
-    <div class="fusion">
-      <ul class="fusion-in" aria-label="Sensors EKF2 fuses">
-        <li><i class="wire" aria-hidden="true"></i><b>Barometer</b><span>Height reference</span><em>Idealised in the twin. Prop wash near the floor is not measured</em></li>
-        <li><i class="wire" aria-hidden="true"></i><b>LW20/C rangefinder</b><span>Height aid and height above the floor. Also learns the barometer's bias</span><em>Not the height reference: that fails over furniture</em></li>
-        <li><i class="wire" aria-hidden="true"></i><b>ZED Mini odometry</b><span>3D velocity, from visual-inertial tracking</span><em>The sim camera loses its heading in turns on long flights</em></li>
-        <li><i class="wire" aria-hidden="true"></i><b>PMW3901 optical flow</b><span>Horizontal velocity</span><em>Drops out below 8&nbsp;cm. The twin models no floor texture or blur</em></li>
-        <li><i class="wire" aria-hidden="true"></i><b>Magnetometer</b><span>Yaw</span><em>Ideal in the twin. Motors and steel will disturb it indoors</em></li>
-      </ul>
-      <div class="fusion-core"><i class="pulse" aria-hidden="true"></i><b>PX4 EKF2</b><span>fuses them into one state estimate</span></div>
-      <div class="fusion-out"><i class="pulse long" aria-hidden="true"></i><b>Position, velocity and heading</b><span>What the flight controller flies on, with no GPS at all</span></div>
-    </div>
+    <p class="kicker">Navigation</p>
+    <h1>Flying with or without GPS</h1>
+    <p class="lede">Where there is a satellite signal, RAPTOR can use GPS. Indoors and in other places without one, it works out where it is from its own sensors.</p>
+    <dl class="stats">
+      <div class="rv"><dt>359&nbsp;m</dt><dd>flown in a single flight without GPS</dd></div>
+      <div class="rv"><dt>1.76&nbsp;m</dt><dd>largest position error on that flight, under 0.5% of the distance</dd></div>
+      <div class="rv"><dt>7&nbsp;cm</dt><dd>average worst error across six flights of about two minutes</dd></div>
+    </dl>
+    <p class="note">These results are from the digital twin, a detailed simulation of the drone and its surroundings, with earlier versions of the sensor setup. Flight tests on the real drone are still to come.</p>
   </div>
   <button type="button" class="btn motion-btn" id="motion-btn" hidden>Pause motion</button>
   <script src="effects.js" defer></script>

@@ -1,0 +1,96 @@
+<section id="results" class="band">
+  <div class="wrap">
+    <p class="kicker rv">Results in simulation</p>
+    <h2 class="rv">359&nbsp;m indoors, and it stayed on course</h2>
+    <p class="sub rv">Five laps of a 12&nbsp;×&nbsp;20&nbsp;m loop in a simulated warehouse, at walking pace. By the last lap the camera's own estimate was about 21&nbsp;m out. Combining the sensors kept the drone's estimate within 1.5&nbsp;m at the end of every lap.</p>
+    <div class="figrow">
+      <figure class="rv">
+        <img src="media/nogps-drift.webp" width="566" height="782" loading="lazy" alt="Top view of the simulated flight: five laps of a rectangle inside the warehouse walls. The blue EKF2 track sits on the black ground truth, while the red raw-camera track wanders far outside the room.">
+        <figcaption>The whole flight seen from above. <a href="https://github.com/akash-bappy/bisg_isaac">Source data</a></figcaption>
+        <ul class="legend">
+          <li><i style="--c:#1f6fd1"></i>Combined estimate</li>
+          <li><i style="--c:#222"></i>True path</li>
+          <li><i style="--c:#e0604f"></i>Camera alone</li>
+          <li><i class="dash"></i>Warehouse walls</li>
+        </ul>
+      </figure>
+      <figure class="errchart rv">
+        <figcaption><b>Position error at the end of each lap</b><span>metres from the true position</span></figcaption>
+        <ul class="key"><li><i class="est"></i>Combined estimate</li><li><i class="cam"></i>Camera alone</li></ul>
+        <svg viewBox="0 0 500 320" role="img" aria-label="Line chart over five laps. The camera alone drifts from 1.1 to 20.8 metres off. The combined estimate stays between 0.3 and 1.5 metres off.">
+          <path class="grid" d="M40 270H400"/><text x="32" y="275" text-anchor="end">0</text><path class="grid" d="M40 220H400"/><text x="32" y="225" text-anchor="end">5</text><path class="grid" d="M40 170H400"/><text x="32" y="175" text-anchor="end">10</text><path class="grid" d="M40 120H400"/><text x="32" y="125" text-anchor="end">15</text><path class="grid" d="M40 70H400"/><text x="32" y="75" text-anchor="end">20</text><path class="grid" d="M40 20H400"/><text x="32" y="25" text-anchor="end">25</text><text x="56" y="294" text-anchor="middle">1</text><text x="138" y="294" text-anchor="middle">2</text><text x="220" y="294" text-anchor="middle">3</text><text x="302" y="294" text-anchor="middle">4</text><text x="384" y="294" text-anchor="middle">5</text><text x="220" y="316" text-anchor="middle">Lap</text>
+          <g class="cam"><path pathLength="1" d="M56 259.4 L138 232.8 L220 182.8 L302 112.0 L384 61.8"/><g><title>Lap 1, camera alone: 1.1 m off</title><circle class="hit" cx="56" cy="259.4" r="14"/><circle cx="56" cy="259.4" r="4.5"/></g><g><title>Lap 2, camera alone: 3.7 m off</title><circle class="hit" cx="138" cy="232.8" r="14"/><circle cx="138" cy="232.8" r="4.5"/></g><g><title>Lap 3, camera alone: 8.7 m off</title><circle class="hit" cx="220" cy="182.8" r="14"/><circle cx="220" cy="182.8" r="4.5"/></g><g><title>Lap 4, camera alone: 15.8 m off</title><circle class="hit" cx="302" cy="112.0" r="14"/><circle cx="302" cy="112.0" r="4.5"/></g><g><title>Lap 5, camera alone: 20.8 m off</title><circle class="hit" cx="384" cy="61.8" r="14"/><circle cx="384" cy="61.8" r="4.5"/></g></g><g class="est"><path pathLength="1" d="M56 267.1 L138 264.9 L220 265.8 L302 255.0 L384 257.6"/><g><title>Lap 1, combined estimate: 0.3 m off</title><circle class="hit" cx="56" cy="267.1" r="14"/><circle cx="56" cy="267.1" r="4.5"/></g><g><title>Lap 2, combined estimate: 0.5 m off</title><circle class="hit" cx="138" cy="264.9" r="14"/><circle cx="138" cy="264.9" r="4.5"/></g><g><title>Lap 3, combined estimate: 0.4 m off</title><circle class="hit" cx="220" cy="265.8" r="14"/><circle cx="220" cy="265.8" r="4.5"/></g><g><title>Lap 4, combined estimate: 1.5 m off</title><circle class="hit" cx="302" cy="255.0" r="14"/><circle cx="302" cy="255.0" r="4.5"/></g><g><title>Lap 5, combined estimate: 1.2 m off</title><circle class="hit" cx="384" cy="257.6" r="14"/><circle cx="384" cy="257.6" r="4.5"/></g></g>
+          <text class="end" x="398" y="66.8">20.8&#160;m</text><text class="end" x="398" y="258.6">1.2&#160;m</text>
+        </svg>
+      </figure>
+    </div>
+    <p class="note rv">This flight used an earlier sensor setup, without the compass. It has not yet been repeated with the current one, or on the real drone.</p>
+    <details class="more">
+      <summary><b>The long flight in detail<small>Test conditions, error statistics and lap-by-lap data</small></b></summary>
+      <div class="more-body">
+        <p class="sub">Flown on 2026-10-26 in the Isaac Warehouse with ZED velocity and yaw, the heading corrected from the room's walls, and no magnetometer. The twin moved to magnetometer heading on 2026-10-28.</p>
+        <dl class="stats small">
+          <div><dt>1.76&nbsp;m</dt><dd>worst EKF2 position error against ground truth</dd></div>
+          <div><dt>0.93&nbsp;m</dt><dd>RMS EKF2 position error</dd></div>
+          <div><dt>40.7&nbsp;m</dt><dd>worst error of the camera's own odometry on the same flight</dd></div>
+        </dl>
+        <div class="laps" id="laps">
+        <h3>Lap by lap</h3>
+        <p class="note">How far off each estimate was at the end of every lap. EKF2 is what the drone flew on. Raw ZED is the camera's odometry, which the drone followed before.</p>
+        <div class="lap-ui" hidden>
+          <div class="lap-btns" role="group" aria-label="Lap to show"></div>
+          <p class="lap-dist" aria-hidden="true"></p>
+          <p class="sr-only" role="status"></p>
+          <div class="lap-cols" aria-hidden="true">
+            <div class="lap-col ekf"><b>EKF2</b>
+              <svg class="dial" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path class="tick" d="M50 2v10"/><g class="needle"><path d="M50 50V14"/></g><circle class="hub" cx="50" cy="50" r="4"/></svg>
+              <span class="yaw"></span><span class="bar"><i></i></span><span class="pos"></span></div>
+            <div class="lap-col zed"><b>Raw ZED</b>
+              <svg class="dial" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path class="tick" d="M50 2v10"/><g class="needle"><path d="M50 50V14"/></g><circle class="hub" cx="50" cy="50" r="4"/></svg>
+              <span class="yaw"></span><span class="bar"><i></i></span><span class="pos"></span></div>
+          </div>
+          <p class="note">Needle: heading error. Bar: position error, on the same scale for both. The camera's heading slides past 180°, so its needle comes round the other side.</p>
+        </div>
+        <div class="scroll">
+          <table class="lap-table">
+            <thead><tr><th scope="col">Lap</th><th scope="col">Flown</th><th scope="col">EKF2 off by</th><th scope="col">Raw ZED off by</th></tr></thead>
+            <tbody>
+              <tr data-dist="79" data-ekf="0.29" data-ekfyaw="-0.7" data-zed="1.06" data-zedyaw="-14"><th scope="row">1</th><td>79&nbsp;m</td><td>0.29&nbsp;m, 0.7°</td><td>1.1&nbsp;m, 14°</td></tr>
+              <tr data-dist="146" data-ekf="0.51" data-ekfyaw="-0.8" data-zed="3.72" data-zedyaw="-72"><th scope="row">2</th><td>146&nbsp;m</td><td>0.51&nbsp;m, 0.8°</td><td>3.7&nbsp;m, 72°</td></tr>
+              <tr data-dist="212" data-ekf="0.42" data-ekfyaw="-0.3" data-zed="8.72" data-zedyaw="-98"><th scope="row">3</th><td>212&nbsp;m</td><td>0.42&nbsp;m, 0.3°</td><td>8.7&nbsp;m, 98°</td></tr>
+              <tr data-dist="279" data-ekf="1.50" data-ekfyaw="-0.9" data-zed="15.80" data-zedyaw="-153"><th scope="row">4</th><td>279&nbsp;m</td><td>1.50&nbsp;m, 0.9°</td><td>15.8&nbsp;m, 153°</td></tr>
+              <tr data-dist="345" data-ekf="1.24" data-ekfyaw="0.4" data-zed="20.82" data-zedyaw="150"><th scope="row">5</th><td>345&nbsp;m</td><td>1.24&nbsp;m, 0.4°</td><td>20.8&nbsp;m, 150°</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+    </details>
+    <details class="more">
+      <summary><b>Repeatability<small>Six settings compared over repeated short flights</small></b></summary>
+      <div class="more-body">
+        <p class="sub">The same profile flown again and again: about two minutes airborne over 25&nbsp;m, six flights per setting. Each dot is the mean worst position error, and the line runs from the best flight to the worst. The pass mark is 0.3&nbsp;m.</p>
+        <div class="chart">
+      <ol class="dots">
+        <li class="ref" style="--lo:0.187;--hi:0.343;--m:0.233"><span>As shipped then</span><i aria-hidden="true"><u></u><b></b></i><em>0.070&nbsp;m<small><span class="sr-only">range </span>0.056–0.103</small></em></li>
+        <li style="--lo:0.187;--hi:0.317;--m:0.247"><span>Camera position not fused</span><i aria-hidden="true"><u></u><b></b></i><em>0.074&nbsp;m<small><span class="sr-only">range </span>0.056–0.095</small></em></li>
+        <li style="--lo:0.197;--hi:0.317;--m:0.257"><span>Camera heading trusted less</span><i aria-hidden="true"><u></u><b></b></i><em>0.077&nbsp;m<small><span class="sr-only">range </span>0.059–0.095</small></em></li>
+        <li style="--lo:0.230;--hi:0.447;--m:0.310"><span>Three tunings undone</span><i aria-hidden="true"><u></u><b></b></i><em>0.093&nbsp;m<small><span class="sr-only">range </span>0.069–0.134</small></em></li>
+        <li style="--lo:0.260;--hi:0.420;--m:0.330"><span>No optical flow</span><i aria-hidden="true"><u></u><b></b></i><em>0.099&nbsp;m<small><span class="sr-only">range </span>0.078–0.126</small></em></li>
+        <li style="--lo:0.190;--hi:0.537;--m:0.337"><span>No yaw-rate limit</span><i aria-hidden="true"><u></u><b></b></i><em>0.101&nbsp;m<small><span class="sr-only">range </span>0.057–0.161</small></em></li>
+      </ol>
+      <div class="dots-axis" aria-hidden="true"><div><span>0</span><span>0.1</span><span>0.2</span><span>0.3&nbsp;m</span></div></div>
+    </div>
+    <p class="note">Flown in the Warehouse on 2026-10-17 and 18, when the camera gave position, velocity and yaw. Only dropping optical flow and dropping the yaw-rate limit were worse in both campaigns, by about 3&nbsp;cm, and even that is not statistically firm.</p>
+        <h3 class="sub-h">Without the camera at all</h3>
+    <p class="sub">Rangefinder and optical flow alone, on the twin's Iris test drone over a flat floor: EKF2 stayed within 0.13&nbsp;m (0.06&nbsp;m RMS) over a 58&nbsp;m path. Flow measures angle, so its speed error grows with height.</p>
+    <ol class="vbars">
+      <li class="rv" style="--w:0.083"><span>Below 0.5&nbsp;m</span><i aria-hidden="true"></i><b>0.01&nbsp;m/s</b></li>
+      <li class="rv" style="--w:0.375"><span>At 1–2&nbsp;m</span><i aria-hidden="true"></i><b>0.045&nbsp;m/s</b></li>
+      <li class="rv" style="--w:1"><span>At 4–5&nbsp;m</span><i aria-hidden="true"></i><b>0.12&nbsp;m/s</b></li>
+    </ol>
+    <p class="note">The twin computes flow from true motion plus noise, so this checks the fusion path, not the real PMW3901.</p>
+      </div>
+    </details>
+  </div>
+</section>
